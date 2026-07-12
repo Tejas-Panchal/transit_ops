@@ -1,4 +1,5 @@
 const express = require('express');
+const db = require('../config/database');
 const FuelLog = require('../models/fuelLog');
 const auth = require('../middleware/auth');
 const allowRoles = require('../middleware/rbac');
@@ -28,13 +29,13 @@ router.get('/:id', auth, allowRoles('admin', 'financial_analyst'), catchAsync(as
 router.post('/', auth, allowRoles('admin', 'financial_analyst'), validate(createFuelLogSchema), catchAsync(async (req, res) => {
   const { vehicle_id, trip_id, liters, cost_per_liter, date } = req.body;
 
-  const vehicle = require('../config/database').prepare('SELECT id FROM vehicles WHERE id = ?').get(vehicle_id);
+  const vehicle = db.prepare('SELECT id FROM vehicles WHERE id = ?').get(vehicle_id);
   if (!vehicle) {
     return res.status(400).json({ error: 'Vehicle not found' });
   }
 
   if (trip_id) {
-    const trip = require('../config/database').prepare('SELECT id FROM trips WHERE id = ?').get(trip_id);
+    const trip = db.prepare('SELECT id FROM trips WHERE id = ?').get(trip_id);
     if (!trip) {
       return res.status(400).json({ error: 'Trip not found' });
     }

@@ -25,7 +25,7 @@
   /* Theme defaults */
   --bg-primary: var(--color-white);
   --bg-secondary: var(--color-gray-100);
-  --bg-sidebar: var(--color-black);
+  --bg-sidebar: #212121;
   --bg-card: var(--color-white);
   --text-primary: var(--color-black);
   --text-secondary: var(--color-gray-600);

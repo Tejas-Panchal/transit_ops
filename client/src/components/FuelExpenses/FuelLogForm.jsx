@@ -2,15 +2,15 @@ import { useState, useEffect } from 'react'
 import client from '../../api/client'
 import Modal from '../Common/Modal'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
+import { useFormSubmit } from '../../hooks/useFormSubmit'
 
 const DEFAULTS = { vehicle_id: '', trip_id: '', liters: '', cost_per_liter: '', date: '' }
 
 function FuelLogForm({ log, onClose, onSave }) {
   const [formData, setFormData] = useState(DEFAULTS)
+  const { submit, loading, error } = useFormSubmit('/fuel-logs', { isUpdate: !!log, itemId: log?.id, onSuccess: onSave })
   const [vehicles, setVehicles] = useState([])
   const [trips, setTrips] = useState([])
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     const fetchData = async () => {
@@ -54,27 +54,9 @@ function FuelLogForm({ log, onClose, onSave }) {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    try {
-      const payload = {
-        ...formData,
-        trip_id: formData.trip_id || null,
-      }
-      if (log) {
-        await client.put(`/fuel-logs/${log.id}`, payload)
-      } else {
-        await client.post('/fuel-logs', payload)
-      }
-      onSave()
-    } catch (err) {
-      setError(err.response?.data?.error || 'Failed to save fuel log')
-    } finally {
-      setLoading(false)
-    }
+    submit({ ...formData, trip_id: formData.trip_id || null })
   }
 
   return (

@@ -3,9 +3,9 @@ import { Plus, Edit, Trash2 } from 'lucide-react'
 import client from '../../api/client'
 import DataTable from '../Common/DataTable'
 import SearchBar from '../Common/SearchBar'
-import ConfirmDialog from '../Common/ConfirmDialog'
 import Spinner from '../Common/Spinner'
 import { useToast } from '../../contexts/ToastContext'
+import { useDeleteConfirm } from '../../hooks/useDeleteConfirm'
 import FuelLogForm from './FuelLogForm'
 
 const COLUMNS = [
@@ -28,7 +28,6 @@ function FuelLogList() {
   const [pagination, setPagination] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [editLog, setEditLog] = useState(null)
-  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, item: null })
 
   const fetchLogs = useCallback(async () => {
     setLoading(true)
@@ -57,21 +56,6 @@ function FuelLogList() {
     fetchLogs()
   }, [fetchLogs])
 
-  const handleDelete = (log) => {
-    setConfirmDialog({ isOpen: true, item: log })
-  }
-
-  const handleConfirmDelete = async () => {
-    try {
-      await client.delete(`/fuel-logs/${confirmDialog.item.id}`)
-      setConfirmDialog({ isOpen: false, item: null })
-      fetchLogs()
-      showToast('success', 'Fuel log deleted successfully')
-    } catch (err) {
-      showToast('error', err.response?.data?.error || 'Failed to delete fuel log')
-    }
-  }
-
   const handleEdit = (log) => {
     setEditLog(log)
     setShowForm(true)
@@ -91,6 +75,8 @@ function FuelLogList() {
     setSearch(val)
     setPage(1)
   }
+
+  const { openDelete, ConfirmElement } = useDeleteConfirm('/fuel-logs', { itemName: 'Fuel Log', refetch: fetchLogs, showToast })
 
   return (
     <div className="page">
@@ -119,7 +105,7 @@ function FuelLogList() {
               <button className="btn btn-secondary btn-sm" onClick={() => handleEdit(row)} title="Edit">
                 <Edit size={14} />
               </button>
-              <button className="btn btn-danger btn-sm" onClick={() => handleDelete(row)} title="Delete">
+              <button className="btn btn-danger btn-sm" onClick={() => openDelete(row)} title="Delete">
                 <Trash2 size={14} />
               </button>
             </>
@@ -135,15 +121,7 @@ function FuelLogList() {
         />
       )}
 
-      <ConfirmDialog
-        isOpen={confirmDialog.isOpen}
-        onClose={() => setConfirmDialog({ isOpen: false, item: null })}
-        onConfirm={handleConfirmDelete}
-        title="Delete Fuel Log"
-        message={`Are you sure you want to delete fuel log #${confirmDialog.item?.id}? This action cannot be undone.`}
-        confirmLabel="Delete"
-        confirmVariant="danger"
-      />
+      {ConfirmElement}
     </div>
   )
 }

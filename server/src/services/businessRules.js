@@ -43,14 +43,6 @@ const BusinessRules = {
     return { valid: true };
   },
 
-  checkDriverLicense(driver) {
-    const today = new Date().toISOString().split('T')[0];
-    if (driver.license_expiry_date < today) {
-      return { valid: false, error: 'Driver license has expired' };
-    }
-    return { valid: true };
-  },
-
   checkTripStatus(trip, expectedStatus) {
     if (trip.status !== expectedStatus) {
       return { valid: false, error: `Trip must be ${expectedStatus} (current: ${trip.status})` };

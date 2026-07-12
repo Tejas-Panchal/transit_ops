@@ -1,4 +1,5 @@
 const express = require('express');
+const db = require('../config/database');
 const Trip = require('../models/trip');
 const StatusEngine = require('../services/statusEngine');
 const auth = require('../middleware/auth');
@@ -29,7 +30,7 @@ router.get('/:id', auth, allowRoles('admin', 'fleet_manager', 'driver'), catchAs
 router.post('/', auth, allowRoles('admin', 'fleet_manager', 'driver'), validate(createTripSchema), catchAsync(async (req, res) => {
   const { source, destination, vehicle_id, driver_id, cargo_weight, planned_distance } = req.body;
 
-  const vehicle = require('../config/database').prepare('SELECT * FROM vehicles WHERE id = ?').get(vehicle_id);
+  const vehicle = db.prepare('SELECT * FROM vehicles WHERE id = ?').get(vehicle_id);
   if (!vehicle) {
     return res.status(400).json({ error: 'Vehicle not found' });
   }

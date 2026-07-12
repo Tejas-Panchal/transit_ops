@@ -239,7 +239,6 @@ function TripList() {
 
       {completeTrip && (
         <TripCompleteForm
-          trip={completeTrip}
           onClose={() => setCompleteTrip(null)}
           onComplete={handleCompleteSubmit}
         />

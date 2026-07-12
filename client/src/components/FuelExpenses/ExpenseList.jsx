@@ -4,9 +4,9 @@ import client from '../../api/client'
 import DataTable from '../Common/DataTable'
 import SearchBar from '../Common/SearchBar'
 import FilterPanel from '../Common/FilterPanel'
-import ConfirmDialog from '../Common/ConfirmDialog'
 import Spinner from '../Common/Spinner'
 import { useToast } from '../../contexts/ToastContext'
+import { useDeleteConfirm } from '../../hooks/useDeleteConfirm'
 import ExpenseForm from './ExpenseForm'
 
 const EXPENSE_TYPES = [
@@ -45,7 +45,6 @@ function ExpenseList() {
   const [pagination, setPagination] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [editExpense, setEditExpense] = useState(null)
-  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, item: null })
 
   const fetchExpenses = useCallback(async () => {
     setLoading(true)
@@ -75,21 +74,6 @@ function ExpenseList() {
     fetchExpenses()
   }, [fetchExpenses])
 
-  const handleDelete = (expense) => {
-    setConfirmDialog({ isOpen: true, item: expense })
-  }
-
-  const handleConfirmDelete = async () => {
-    try {
-      await client.delete(`/expenses/${confirmDialog.item.id}`)
-      setConfirmDialog({ isOpen: false, item: null })
-      fetchExpenses()
-      showToast('success', 'Expense deleted successfully')
-    } catch (err) {
-      showToast('error', err.response?.data?.error || 'Failed to delete expense')
-    }
-  }
-
   const handleEdit = (expense) => {
     setEditExpense(expense)
     setShowForm(true)
@@ -114,6 +98,8 @@ function ExpenseList() {
     setSearch(val)
     setPage(1)
   }
+
+  const { openDelete, ConfirmElement } = useDeleteConfirm('/expenses', { itemName: 'Expense', refetch: fetchExpenses, showToast })
 
   return (
     <div className="page">
@@ -149,7 +135,7 @@ function ExpenseList() {
               <button className="btn btn-secondary btn-sm" onClick={() => handleEdit(row)} title="Edit">
                 <Edit size={14} />
               </button>
-              <button className="btn btn-danger btn-sm" onClick={() => handleDelete(row)} title="Delete">
+              <button className="btn btn-danger btn-sm" onClick={() => openDelete(row)} title="Delete">
                 <Trash2 size={14} />
               </button>
             </>
@@ -165,15 +151,7 @@ function ExpenseList() {
         />
       )}
 
-      <ConfirmDialog
-        isOpen={confirmDialog.isOpen}
-        onClose={() => setConfirmDialog({ isOpen: false, item: null })}
-        onConfirm={handleConfirmDelete}
-        title="Delete Expense"
-        message={`Are you sure you want to delete expense #${confirmDialog.item?.id}? This action cannot be undone.`}
-        confirmLabel="Delete"
-        confirmVariant="danger"
-      />
+      {ConfirmElement}
     </div>
   )
 }

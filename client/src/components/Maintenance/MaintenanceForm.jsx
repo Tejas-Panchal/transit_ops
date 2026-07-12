@@ -2,14 +2,13 @@ import { useState, useEffect } from 'react'
 import client from '../../api/client'
 import Modal from '../Common/Modal'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
+import { useFormSubmit } from '../../hooks/useFormSubmit'
 
 const DEFAULTS = { vehicle_id: '', description: '', cost: '', date: '' }
 
 function MaintenanceForm({ log, onClose, onSave }) {
   const [formData, setFormData] = useState(DEFAULTS)
-  const [vehicles, setVehicles] = useState([])
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const { submit, loading, error } = useFormSubmit('/maintenance', { isUpdate: !!log, itemId: log?.id, onSuccess: onSave })
 
   useEffect(() => {
     const fetchVehicles = async () => {
@@ -47,23 +46,9 @@ function MaintenanceForm({ log, onClose, onSave }) {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    try {
-      if (log) {
-        await client.put(`/maintenance/${log.id}`, formData)
-      } else {
-        await client.post('/maintenance', formData)
-      }
-      onSave()
-    } catch (err) {
-      setError(err.response?.data?.error || 'Failed to save record')
-    } finally {
-      setLoading(false)
-    }
+    submit(formData)
   }
 
   return (

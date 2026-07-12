@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const db = require('../config/database');
 const Vehicle = require('../models/vehicle');
 const auth = require('../middleware/auth');
 const allowRoles = require('../middleware/rbac');
@@ -60,7 +61,6 @@ router.put('/:id', auth, allowRoles('admin', 'fleet_manager'), validate(updateVe
   }
 
   if (status === 'retired' && existing.status !== 'retired') {
-    const db = require('../config/database');
     const activeTrip = db.prepare(
       "SELECT id FROM trips WHERE vehicle_id = ? AND status IN ('draft', 'dispatched') LIMIT 1"
     ).get(req.params.id);
@@ -96,7 +96,7 @@ router.delete('/:id', auth, allowRoles('admin', 'fleet_manager'), catchAsync(asy
     return res.status(404).json({ error: 'Vehicle not found' });
   }
 
-  const activeTrip = require('../config/database').prepare(
+  const activeTrip = db.prepare(
     "SELECT id FROM trips WHERE vehicle_id = ? AND status IN ('draft', 'dispatched') LIMIT 1"
   ).get(req.params.id);
 

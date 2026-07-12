@@ -2,7 +2,7 @@
 [data-theme="dark"] {
   --bg-primary: var(--color-gray-900);
   --bg-secondary: var(--color-black);
-  --bg-sidebar: var(--color-black);
+  --bg-sidebar: #212121;
   --bg-card: var(--color-gray-800);
   --text-primary: var(--color-white);
   --text-secondary: var(--color-gray-400);
@@ -82,4 +82,37 @@
 
 [data-theme="dark"] .sidebar-toggle:hover {
   color: var(--color-white);
+}
+
+[data-theme="dark"] .modal-overlay {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+[data-theme="dark"] .spinner {
+  border-color: var(--color-gray-700);
+  border-top-color: var(--color-white);
+}
+
+[data-theme="dark"] .status-success {
+  background-color: #14532d;
+  color: #4ade80;
+}
+
+[data-theme="dark"] .status-error {
+  background-color: #450a0a;
+  color: #f87171;
+}
+
+[data-theme="dark"] .status-warning {
+  background-color: #431407;
+  color: #fb923c;
+}
+
+[data-theme="dark"] .form-error {
+  background-color: #450a0a;
+  color: #f87171;
+}
+
+[data-theme="dark"] .confirm-message {
+  color: var(--color-gray-300);
 }

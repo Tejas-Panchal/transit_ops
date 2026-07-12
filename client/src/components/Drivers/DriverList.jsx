@@ -5,9 +5,9 @@ import DataTable from '../Common/DataTable'
 import SearchBar from '../Common/SearchBar'
 import FilterPanel from '../Common/FilterPanel'
 import StatusBadge from '../Common/StatusBadge'
-import ConfirmDialog from '../Common/ConfirmDialog'
 import Spinner from '../Common/Spinner'
 import { useToast } from '../../contexts/ToastContext'
+import { useDeleteConfirm } from '../../hooks/useDeleteConfirm'
 import DriverForm from './DriverForm'
 
 const STATUS_OPTIONS = [
@@ -62,7 +62,6 @@ function DriverList() {
   const [pagination, setPagination] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [editDriver, setEditDriver] = useState(null)
-  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, item: null })
 
   const fetchDrivers = useCallback(async () => {
     setLoading(true)
@@ -92,21 +91,6 @@ function DriverList() {
     fetchDrivers()
   }, [fetchDrivers])
 
-  const handleDelete = (driver) => {
-    setConfirmDialog({ isOpen: true, item: driver })
-  }
-
-  const handleConfirmDelete = async () => {
-    try {
-      await client.delete(`/drivers/${confirmDialog.item.id}`)
-      setConfirmDialog({ isOpen: false, item: null })
-      fetchDrivers()
-      showToast('success', 'Driver deleted successfully')
-    } catch (err) {
-      showToast('error', err.response?.data?.error || 'Failed to delete driver')
-    }
-  }
-
   const handleEdit = (driver) => {
     setEditDriver(driver)
     setShowForm(true)
@@ -131,6 +115,8 @@ function DriverList() {
     setSearch(val)
     setPage(1)
   }
+
+  const { openDelete, ConfirmElement } = useDeleteConfirm('/drivers', { itemName: 'Driver', refetch: fetchDrivers, showToast })
 
   return (
     <div className="page">
@@ -166,7 +152,7 @@ function DriverList() {
               <button className="btn btn-secondary btn-sm" onClick={() => handleEdit(row)}>
                 <Edit size={14} />
               </button>
-              <button className="btn btn-danger btn-sm" onClick={() => handleDelete(row)}>
+              <button className="btn btn-danger btn-sm" onClick={() => openDelete(row)}>
                 <Trash2 size={14} />
               </button>
             </>
@@ -182,15 +168,7 @@ function DriverList() {
         />
       )}
 
-      <ConfirmDialog
-        isOpen={confirmDialog.isOpen}
-        onClose={() => setConfirmDialog({ isOpen: false, item: null })}
-        onConfirm={handleConfirmDelete}
-        title="Delete Driver"
-        message={`Are you sure you want to delete ${confirmDialog.item?.name}? This action cannot be undone.`}
-        confirmLabel="Delete"
-        confirmVariant="danger"
-      />
+      {ConfirmElement}
     </div>
   )
 }

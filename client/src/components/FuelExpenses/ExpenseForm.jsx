@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import client from '../../api/client'
 import Modal from '../Common/Modal'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
+import { useFormSubmit } from '../../hooks/useFormSubmit'
 
 const EXPENSE_TYPES = [
   { value: 'toll', label: 'Toll' },
@@ -15,10 +16,9 @@ const DEFAULTS = { vehicle_id: '', trip_id: '', type: 'toll', amount: '', date: 
 
 function ExpenseForm({ expense, onClose, onSave }) {
   const [formData, setFormData] = useState(DEFAULTS)
+  const { submit, loading, error } = useFormSubmit('/expenses', { isUpdate: !!expense, itemId: expense?.id, onSuccess: onSave })
   const [vehicles, setVehicles] = useState([])
   const [trips, setTrips] = useState([])
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     const fetchData = async () => {
@@ -64,28 +64,9 @@ function ExpenseForm({ expense, onClose, onSave }) {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    try {
-      const payload = {
-        ...formData,
-        trip_id: formData.trip_id || null,
-        description: formData.description || null,
-      }
-      if (expense) {
-        await client.put(`/expenses/${expense.id}`, payload)
-      } else {
-        await client.post('/expenses', payload)
-      }
-      onSave()
-    } catch (err) {
-      setError(err.response?.data?.error || 'Failed to save expense')
-    } finally {
-      setLoading(false)
-    }
+    submit({ ...formData, trip_id: formData.trip_id || null, description: formData.description || null })
   }
 
   return (

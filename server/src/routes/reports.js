@@ -4,6 +4,7 @@ const auth = require('../middleware/auth');
 const allowRoles = require('../middleware/rbac');
 const catchAsync = require('../utils/catchAsync');
 const { generatePDF } = require('../utils/pdfExport');
+const reportQueries = require('../services/reportQueries');
 
 const router = express.Router();
 
@@ -50,67 +51,22 @@ router.get('/dashboard', auth, allowRoles('admin', 'fleet_manager', 'driver', 's
 
 // GET /api/reports/fuel-efficiency — fleet-wide fuel efficiency per vehicle
 router.get('/fuel-efficiency', auth, allowRoles('admin', 'fleet_manager', 'financial_analyst'), catchAsync(async (req, res) => {
-  const rows = db.prepare(`
-    SELECT v.id, v.name, v.registration_number,
-           COALESCE(SUM(t.actual_distance), 0) as total_distance,
-           COALESCE(SUM(t.fuel_consumed), 0) as total_fuel,
-           CASE WHEN COALESCE(SUM(t.fuel_consumed), 0) > 0
-                THEN ROUND(SUM(t.actual_distance) / SUM(t.fuel_consumed), 2)
-                ELSE 0 END as km_per_liter
-    FROM vehicles v
-    LEFT JOIN trips t ON v.id = t.vehicle_id AND t.status = 'completed'
-    GROUP BY v.id
-    ORDER BY km_per_liter DESC
-  `).all();
-
-  res.json(rows);
+  res.json(reportQueries.fuelEfficiency());
 }));
 
 // GET /api/reports/operational-costs — cost breakdown per vehicle
 router.get('/operational-costs', auth, allowRoles('admin', 'fleet_manager', 'financial_analyst'), catchAsync(async (req, res) => {
-  const rows = db.prepare(`
-    SELECT v.id, v.name, v.registration_number,
-           COALESCE((
-             SELECT SUM(f.total_cost) FROM fuel_logs f WHERE f.vehicle_id = v.id
-           ), 0) as fuel_cost,
-           COALESCE((
-             SELECT SUM(m.cost) FROM maintenance_logs m WHERE m.vehicle_id = v.id
-           ), 0) as maintenance_cost,
-           COALESCE((
-             SELECT SUM(e.amount) FROM expenses e WHERE e.vehicle_id = v.id
-           ), 0) as expense_cost
-    FROM vehicles v
-    ORDER BY (fuel_cost + maintenance_cost + expense_cost) DESC
-  `).all();
-
+  const rows = reportQueries.operationalCosts();
   const results = rows.map(r => ({
     ...r,
     total_cost: r.fuel_cost + r.maintenance_cost + r.expense_cost,
   }));
-
   res.json(results);
 }));
 
 // GET /api/reports/vehicle-roi — ROI per vehicle
 router.get('/vehicle-roi', auth, allowRoles('admin', 'fleet_manager', 'financial_analyst'), catchAsync(async (req, res) => {
-  const rows = db.prepare(`
-    SELECT v.id, v.name, v.registration_number, v.acquisition_cost,
-           COALESCE((
-             SELECT SUM(f.total_cost) FROM fuel_logs f WHERE f.vehicle_id = v.id
-           ), 0) as fuel_cost,
-           COALESCE((
-             SELECT SUM(m.cost) FROM maintenance_logs m WHERE m.vehicle_id = v.id
-           ), 0) as maintenance_cost,
-           COALESCE((
-             SELECT SUM(e.amount) FROM expenses e WHERE e.vehicle_id = v.id
-           ), 0) as expense_cost,
-           COALESCE((
-             SELECT COUNT(*) FROM trips t WHERE t.vehicle_id = v.id AND t.status = 'completed'
-           ), 0) as completed_trips
-    FROM vehicles v
-    ORDER BY v.acquisition_cost DESC
-  `).all();
-
+  const rows = reportQueries.vehicleROI();
   const results = rows.map(r => {
     const totalOperationalCost = r.fuel_cost + r.maintenance_cost + r.expense_cost;
     const roi = r.acquisition_cost > 0
@@ -118,23 +74,12 @@ router.get('/vehicle-roi', auth, allowRoles('admin', 'fleet_manager', 'financial
       : 0;
     return { ...r, totalOperationalCost, roi };
   });
-
   res.json(results);
 }));
 
 // GET /api/reports/fleet-utilization — utilization over time
 router.get('/fleet-utilization', auth, allowRoles('admin', 'fleet_manager', 'financial_analyst'), catchAsync(async (req, res) => {
-  const rows = db.prepare(`
-    SELECT date(completed_at) as date,
-           COUNT(*) as completed_trips
-    FROM trips
-    WHERE status = 'completed' AND completed_at IS NOT NULL
-    GROUP BY date(completed_at)
-    ORDER BY date DESC
-    LIMIT 30
-  `).all();
-
-  res.json(rows.reverse());
+  res.json(reportQueries.fleetUtilization().reverse());
 }));
 
 // GET /api/reports/export/csv?type=fuel-efficiency
@@ -146,45 +91,13 @@ router.get('/export/csv', auth, allowRoles('admin', 'fleet_manager', 'financial_
 
   if (type === 'fuel-efficiency') {
     headers = ['Vehicle', 'Registration', 'Total Distance (km)', 'Total Fuel (L)', 'KM/L'];
-    rows = db.prepare(`
-      SELECT v.name, v.registration_number,
-             COALESCE(SUM(t.actual_distance), 0),
-             COALESCE(SUM(t.fuel_consumed), 0),
-             CASE WHEN COALESCE(SUM(t.fuel_consumed), 0) > 0
-                  THEN ROUND(SUM(t.actual_distance) / SUM(t.fuel_consumed), 2)
-                  ELSE 0 END
-      FROM vehicles v
-      LEFT JOIN trips t ON v.id = t.vehicle_id AND t.status = 'completed'
-      GROUP BY v.id
-    `).all();
+    rows = reportQueries.fuelEfficiencyCSV();
   } else if (type === 'operational-costs') {
     headers = ['Vehicle', 'Registration', 'Fuel Cost (₹)', 'Maintenance Cost (₹)', 'Expense Cost (₹)', 'Total (₹)'];
-    rows = db.prepare(`
-      SELECT v.name, v.registration_number,
-             COALESCE((SELECT SUM(f.total_cost) FROM fuel_logs f WHERE f.vehicle_id = v.id), 0),
-             COALESCE((SELECT SUM(m.cost) FROM maintenance_logs m WHERE m.vehicle_id = v.id), 0),
-             COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.vehicle_id = v.id), 0),
-             COALESCE((SELECT SUM(f.total_cost) FROM fuel_logs f WHERE f.vehicle_id = v.id), 0)
-             + COALESCE((SELECT SUM(m.cost) FROM maintenance_logs m WHERE m.vehicle_id = v.id), 0)
-             + COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.vehicle_id = v.id), 0)
-      FROM vehicles v
-    `).all();
+    rows = reportQueries.operationalCostsCSV();
   } else if (type === 'vehicle-roi') {
     headers = ['Vehicle', 'Registration', 'Acquisition Cost (₹)', 'Operational Cost (₹)', 'Cost Ratio (%)'];
-    rows = db.prepare(`
-      SELECT v.name, v.registration_number, v.acquisition_cost,
-             COALESCE((SELECT SUM(f.total_cost) FROM fuel_logs f WHERE f.vehicle_id = v.id), 0)
-             + COALESCE((SELECT SUM(m.cost) FROM maintenance_logs m WHERE m.vehicle_id = v.id), 0)
-             + COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.vehicle_id = v.id), 0),
-             CASE WHEN v.acquisition_cost > 0
-                  THEN ROUND(
-                    (COALESCE((SELECT SUM(f.total_cost) FROM fuel_logs f WHERE f.vehicle_id = v.id), 0)
-                     + COALESCE((SELECT SUM(m.cost) FROM maintenance_logs m WHERE m.vehicle_id = v.id), 0)
-                     + COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.vehicle_id = v.id), 0))
-                    / v.acquisition_cost * 100, 2)
-                  ELSE 0 END
-      FROM vehicles v
-    `).all();
+    rows = reportQueries.vehicleROICSV();
   } else {
     return res.status(400).json({ error: 'Invalid export type' });
   }

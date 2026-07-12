@@ -1,4 +1,5 @@
 const express = require('express');
+const db = require('../config/database');
 const Driver = require('../models/driver');
 const auth = require('../middleware/auth');
 const allowRoles = require('../middleware/rbac');
@@ -82,7 +83,7 @@ router.delete('/:id', auth, allowRoles('admin', 'fleet_manager'), catchAsync(asy
     return res.status(404).json({ error: 'Driver not found' });
   }
 
-  const activeTrip = require('../config/database').prepare(
+  const activeTrip = db.prepare(
     "SELECT id FROM trips WHERE driver_id = ? AND status IN ('draft', 'dispatched') LIMIT 1"
   ).get(req.params.id);
 
