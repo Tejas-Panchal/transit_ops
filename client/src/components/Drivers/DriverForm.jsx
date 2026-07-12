@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import client from '../../api/client'
 import Modal from '../Common/Modal'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 
 const LICENSE_CATEGORIES = [
   { value: 'A', label: 'A — Two-Wheeler' },
@@ -16,16 +17,13 @@ const STATUS_OPTIONS = [
   { value: 'suspended', label: 'Suspended' },
 ]
 
+const DEFAULTS = {
+  name: '', license_number: '', license_category: 'B', license_expiry_date: '',
+  contact_number: '', safety_score: '0', status: 'available',
+}
+
 function DriverForm({ driver, onClose, onSave }) {
-  const [formData, setFormData] = useState({
-    name: '',
-    license_number: '',
-    license_category: 'B',
-    license_expiry_date: '',
-    contact_number: '',
-    safety_score: '0',
-    status: 'available',
-  })
+  const [formData, setFormData] = useState(DEFAULTS)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -42,6 +40,18 @@ function DriverForm({ driver, onClose, onSave }) {
       })
     }
   }, [driver])
+
+  const isDirty = driver
+    ? JSON.stringify(formData) !== JSON.stringify({
+        name: driver.name || '', license_number: driver.license_number || '',
+        license_category: driver.license_category || 'B',
+        license_expiry_date: driver.license_expiry_date ? driver.license_expiry_date.split('T')[0] : '',
+        contact_number: driver.contact_number || '', safety_score: driver.safety_score ?? 0,
+        status: driver.status || 'available',
+      })
+    : Object.values(formData).some((v, i) => v !== Object.values(DEFAULTS)[i])
+
+  const { requestClose, ConfirmElement } = useUnsavedChanges(isDirty)
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -67,7 +77,7 @@ function DriverForm({ driver, onClose, onSave }) {
   }
 
   return (
-    <Modal isOpen={true} onClose={onClose} title={driver ? 'Edit Driver' : 'Add Driver'}>
+    <Modal isOpen={true} onClose={() => requestClose(onClose)} title={driver ? 'Edit Driver' : 'Add Driver'}>
       <form onSubmit={handleSubmit}>
         {error && <div className="form-error">{error}</div>}
 
@@ -160,7 +170,7 @@ function DriverForm({ driver, onClose, onSave }) {
         )}
 
         <div className="form-actions">
-          <button type="button" onClick={onClose} className="btn btn-secondary">
+          <button type="button" onClick={() => requestClose(onClose)} className="btn btn-secondary">
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={loading}>
@@ -168,6 +178,7 @@ function DriverForm({ driver, onClose, onSave }) {
           </button>
         </div>
       </form>
+      {ConfirmElement}
     </Modal>
   )
 }

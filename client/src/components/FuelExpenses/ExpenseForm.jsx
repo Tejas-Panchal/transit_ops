@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import client from '../../api/client'
 import Modal from '../Common/Modal'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 
 const EXPENSE_TYPES = [
   { value: 'toll', label: 'Toll' },
@@ -10,15 +11,10 @@ const EXPENSE_TYPES = [
   { value: 'other', label: 'Other' },
 ]
 
+const DEFAULTS = { vehicle_id: '', trip_id: '', type: 'toll', amount: '', date: '', description: '' }
+
 function ExpenseForm({ expense, onClose, onSave }) {
-  const [formData, setFormData] = useState({
-    vehicle_id: '',
-    trip_id: '',
-    type: 'toll',
-    amount: '',
-    date: '',
-    description: '',
-  })
+  const [formData, setFormData] = useState(DEFAULTS)
   const [vehicles, setVehicles] = useState([])
   const [trips, setTrips] = useState([])
   const [error, setError] = useState('')
@@ -53,6 +49,17 @@ function ExpenseForm({ expense, onClose, onSave }) {
     }
   }, [expense])
 
+  const isDirty = expense
+    ? JSON.stringify(formData) !== JSON.stringify({
+        vehicle_id: expense.vehicle_id || '', trip_id: expense.trip_id || '',
+        type: expense.type || 'toll', amount: expense.amount || '',
+        date: expense.date ? expense.date.split('T')[0] : '',
+        description: expense.description || '',
+      })
+    : Object.values(formData).some((v, i) => v !== Object.values(DEFAULTS)[i])
+
+  const { requestClose, ConfirmElement } = useUnsavedChanges(isDirty)
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
@@ -82,7 +89,7 @@ function ExpenseForm({ expense, onClose, onSave }) {
   }
 
   return (
-    <Modal isOpen={true} onClose={onClose} title={expense ? 'Edit Expense' : 'Add Expense'}>
+    <Modal isOpen={true} onClose={() => requestClose(onClose)} title={expense ? 'Edit Expense' : 'Add Expense'}>
       <form onSubmit={handleSubmit}>
         {error && <div className="form-error">{error}</div>}
 
@@ -156,7 +163,7 @@ function ExpenseForm({ expense, onClose, onSave }) {
         </div>
 
         <div className="form-actions">
-          <button type="button" onClick={onClose} className="btn btn-secondary">
+          <button type="button" onClick={() => requestClose(onClose)} className="btn btn-secondary">
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={loading}>
@@ -164,6 +171,7 @@ function ExpenseForm({ expense, onClose, onSave }) {
           </button>
         </div>
       </form>
+      {ConfirmElement}
     </Modal>
   )
 }

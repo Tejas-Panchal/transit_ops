@@ -1,7 +1,8 @@
 const db = require('../config/database');
+const { paginate } = require('../utils/paginate');
 
 const Maintenance = {
-  getAll({ status, search } = {}) {
+  getAll({ status, search, page, limit } = {}) {
     let query = `
       SELECT m.*, v.name AS vehicle_name, v.registration_number AS vehicle_registration
       FROM maintenance_logs m
@@ -20,6 +21,10 @@ const Maintenance = {
     }
 
     query += ' ORDER BY m.created_at DESC';
+
+    if (page || limit) {
+      return paginate(query, params, { page, limit });
+    }
     return db.prepare(query).all(...params);
   },
 

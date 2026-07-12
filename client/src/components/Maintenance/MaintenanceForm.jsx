@@ -1,14 +1,12 @@
 import { useState, useEffect } from 'react'
 import client from '../../api/client'
 import Modal from '../Common/Modal'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
+
+const DEFAULTS = { vehicle_id: '', description: '', cost: '', date: '' }
 
 function MaintenanceForm({ log, onClose, onSave }) {
-  const [formData, setFormData] = useState({
-    vehicle_id: '',
-    description: '',
-    cost: '',
-    date: '',
-  })
+  const [formData, setFormData] = useState(DEFAULTS)
   const [vehicles, setVehicles] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -36,6 +34,15 @@ function MaintenanceForm({ log, onClose, onSave }) {
     }
   }, [log])
 
+  const isDirty = log
+    ? JSON.stringify(formData) !== JSON.stringify({
+        vehicle_id: log.vehicle_id || '', description: log.description || '',
+        cost: log.cost || '', date: log.date ? log.date.split('T')[0] : '',
+      })
+    : Object.values(formData).some((v, i) => v !== Object.values(DEFAULTS)[i])
+
+  const { requestClose, ConfirmElement } = useUnsavedChanges(isDirty)
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
@@ -60,7 +67,7 @@ function MaintenanceForm({ log, onClose, onSave }) {
   }
 
   return (
-    <Modal isOpen={true} onClose={onClose} title={log ? 'Edit Maintenance' : 'New Maintenance'}>
+    <Modal isOpen={true} onClose={() => requestClose(onClose)} title={log ? 'Edit Maintenance' : 'New Maintenance'}>
       <form onSubmit={handleSubmit}>
         {error && <div className="form-error">{error}</div>}
 
@@ -116,7 +123,7 @@ function MaintenanceForm({ log, onClose, onSave }) {
         </div>
 
         <div className="form-actions">
-          <button type="button" onClick={onClose} className="btn btn-secondary">
+          <button type="button" onClick={() => requestClose(onClose)} className="btn btn-secondary">
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={loading}>
@@ -124,6 +131,7 @@ function MaintenanceForm({ log, onClose, onSave }) {
           </button>
         </div>
       </form>
+      {ConfirmElement}
     </Modal>
   )
 }

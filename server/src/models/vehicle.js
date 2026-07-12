@@ -1,9 +1,10 @@
 const db = require('../config/database');
 const path = require('path');
 const fs = require('fs');
+const { paginate } = require('../utils/paginate');
 
 const Vehicle = {
-  getAll({ type, status, region, search } = {}) {
+  getAll({ type, status, region, search, page, limit } = {}) {
     let query = 'SELECT * FROM vehicles WHERE 1=1';
     const params = [];
 
@@ -25,6 +26,10 @@ const Vehicle = {
     }
 
     query += ' ORDER BY created_at DESC';
+
+    if (page || limit) {
+      return paginate(query, params, { page, limit });
+    }
     return db.prepare(query).all(...params);
   },
 

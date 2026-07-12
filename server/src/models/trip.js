@@ -1,7 +1,8 @@
 const db = require('../config/database');
+const { paginate } = require('../utils/paginate');
 
 const Trip = {
-  getAll({ status, search, date_from, date_to } = {}) {
+  getAll({ status, search, date_from, date_to, page, limit } = {}) {
     let query = `
       SELECT t.*,
              v.name AS vehicle_name, v.registration_number AS vehicle_registration,
@@ -31,6 +32,10 @@ const Trip = {
     }
 
     query += ' ORDER BY t.created_at DESC';
+
+    if (page || limit) {
+      return paginate(query, params, { page, limit });
+    }
     return db.prepare(query).all(...params);
   },
 

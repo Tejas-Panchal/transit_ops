@@ -1,4 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
+import ErrorBoundary from './components/Common/ErrorBoundary'
 import ProtectedRoute from './components/Common/ProtectedRoute'
 import Layout from './components/Layout/Layout'
 import LoginPage from './components/Auth/LoginPage'
@@ -20,6 +21,7 @@ import Reports from './components/Reports/Reports'
 
 function App() {
   return (
+    <ErrorBoundary>
     <Routes>
       {/* Public routes */}
       <Route path="/login" element={<LoginPage />} />
@@ -132,6 +134,7 @@ function App() {
       {/* Default redirect */}
       <Route path="*" element={<ProtectedRoute><Layout /></ProtectedRoute>} />
     </Routes>
+    </ErrorBoundary>
   )
 }
 

@@ -5,6 +5,9 @@ import DataTable from '../Common/DataTable'
 import SearchBar from '../Common/SearchBar'
 import FilterPanel from '../Common/FilterPanel'
 import StatusBadge from '../Common/StatusBadge'
+import ConfirmDialog from '../Common/ConfirmDialog'
+import Spinner from '../Common/Spinner'
+import { useToast } from '../../contexts/ToastContext'
 import DriverForm from './DriverForm'
 
 const STATUS_OPTIONS = [
@@ -49,12 +52,17 @@ const COLUMNS = [
 ]
 
 function DriverList() {
+  const { showToast } = useToast()
   const [drivers, setDrivers] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState({ status: '' })
+  const [page, setPage] = useState(1)
+  const [limit] = useState(20)
+  const [pagination, setPagination] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [editDriver, setEditDriver] = useState(null)
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, item: null })
 
   const fetchDrivers = useCallback(async () => {
     setLoading(true)
@@ -62,27 +70,40 @@ function DriverList() {
       const params = new URLSearchParams()
       if (search) params.set('search', search)
       if (filters.status) params.set('status', filters.status)
+      params.set('page', page)
+      params.set('limit', limit)
 
       const res = await client.get(`/drivers?${params.toString()}`)
-      setDrivers(res.data)
+      if (res.data.data) {
+        setDrivers(res.data.data)
+        setPagination({ page: res.data.page, totalPages: res.data.totalPages, total: res.data.total })
+      } else {
+        setDrivers(res.data)
+        setPagination(null)
+      }
     } catch (err) {
       console.error('Failed to fetch drivers:', err)
     } finally {
       setLoading(false)
     }
-  }, [search, filters])
+  }, [search, filters, page, limit])
 
   useEffect(() => {
     fetchDrivers()
   }, [fetchDrivers])
 
-  const handleDelete = async (driver) => {
-    if (!window.confirm(`Delete driver ${driver.name}?`)) return
+  const handleDelete = (driver) => {
+    setConfirmDialog({ isOpen: true, item: driver })
+  }
+
+  const handleConfirmDelete = async () => {
     try {
-      await client.delete(`/drivers/${driver.id}`)
+      await client.delete(`/drivers/${confirmDialog.item.id}`)
+      setConfirmDialog({ isOpen: false, item: null })
       fetchDrivers()
+      showToast('success', 'Driver deleted successfully')
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete driver')
+      showToast('error', err.response?.data?.error || 'Failed to delete driver')
     }
   }
 
@@ -103,6 +124,12 @@ function DriverList() {
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }))
+    setPage(1)
+  }
+
+  const handleSearchChange = (val) => {
+    setSearch(val)
+    setPage(1)
   }
 
   return (
@@ -116,7 +143,7 @@ function DriverList() {
       </div>
 
       <div className="page-toolbar">
-        <SearchBar value={search} onChange={setSearch} placeholder="Search drivers..." />
+        <SearchBar value={search} onChange={handleSearchChange} placeholder="Search drivers..." />
         <FilterPanel
           filters={[
             { key: 'status', label: 'Status', options: STATUS_OPTIONS },
@@ -127,11 +154,13 @@ function DriverList() {
       </div>
 
       {loading ? (
-        <div className="loading">Loading...</div>
+        <Spinner message="Loading drivers..." />
       ) : (
         <DataTable
           columns={COLUMNS}
           data={drivers}
+          pagination={pagination}
+          onPageChange={(p) => setPage(p)}
           actions={(row) => (
             <>
               <button className="btn btn-secondary btn-sm" onClick={() => handleEdit(row)}>
@@ -152,6 +181,16 @@ function DriverList() {
           onSave={handleFormSave}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog({ isOpen: false, item: null })}
+        onConfirm={handleConfirmDelete}
+        title="Delete Driver"
+        message={`Are you sure you want to delete ${confirmDialog.item?.name}? This action cannot be undone.`}
+        confirmLabel="Delete"
+        confirmVariant="danger"
+      />
     </div>
   )
 }

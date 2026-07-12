@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Upload, FileText, Trash2 } from 'lucide-react'
 import client from '../../api/client'
 import Modal from '../Common/Modal'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 
 const VEHICLE_TYPES = [
   { value: 'truck', label: 'Truck' },
@@ -32,6 +33,7 @@ function VehicleForm({ vehicle, onClose, onSave }) {
   const [loading, setLoading] = useState(false)
   const [documents, setDocuments] = useState([])
   const [uploading, setUploading] = useState(false)
+  const [initialSnapshot, setInitialSnapshot] = useState(null)
 
   useEffect(() => {
     if (vehicle) {
@@ -48,6 +50,25 @@ function VehicleForm({ vehicle, onClose, onSave }) {
       loadDocuments()
     }
   }, [vehicle])
+
+  useEffect(() => {
+    setInitialSnapshot(vehicle ? { ...vehicle } : null)
+  }, [])
+
+  const isDirty = initialSnapshot
+    ? JSON.stringify(formData) !== JSON.stringify({
+        registration_number: initialSnapshot.registration_number || '',
+        name: initialSnapshot.name || '',
+        type: initialSnapshot.type || 'truck',
+        max_load_capacity: initialSnapshot.max_load_capacity || '',
+        odometer: initialSnapshot.odometer || '0',
+        acquisition_cost: initialSnapshot.acquisition_cost || '',
+        region: initialSnapshot.region || '',
+        status: initialSnapshot.status || 'available',
+      })
+    : Object.values(formData).some(v => v !== '' && v !== '0' && v !== 'truck' && v !== 'available')
+
+  const { requestClose, ConfirmElement } = useUnsavedChanges(isDirty)
 
   const loadDocuments = async () => {
     if (!vehicle) return
@@ -113,7 +134,7 @@ function VehicleForm({ vehicle, onClose, onSave }) {
   }
 
   return (
-    <Modal isOpen={true} onClose={onClose} title={vehicle ? 'Edit Vehicle' : 'Add Vehicle'}>
+    <Modal isOpen={true} onClose={() => requestClose(onClose)} title={vehicle ? 'Edit Vehicle' : 'Add Vehicle'}>
       <form onSubmit={handleSubmit}>
         {error && <div className="form-error">{error}</div>}
 
@@ -258,7 +279,7 @@ function VehicleForm({ vehicle, onClose, onSave }) {
         )}
 
         <div className="form-actions">
-          <button type="button" onClick={onClose} className="btn btn-secondary">
+          <button type="button" onClick={() => requestClose(onClose)} className="btn btn-secondary">
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={loading}>
@@ -266,6 +287,7 @@ function VehicleForm({ vehicle, onClose, onSave }) {
           </button>
         </div>
       </form>
+      {ConfirmElement}
     </Modal>
   )
 }

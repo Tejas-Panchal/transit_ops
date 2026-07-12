@@ -3,6 +3,8 @@ const path = require('path');
 const Vehicle = require('../models/vehicle');
 const auth = require('../middleware/auth');
 const allowRoles = require('../middleware/rbac');
+const validate = require('../middleware/validate');
+const { createVehicleSchema, updateVehicleSchema } = require('../validations');
 const catchAsync = require('../utils/catchAsync');
 const upload = require('../middleware/upload');
 
@@ -16,8 +18,8 @@ router.get('/available', auth, allowRoles('admin', 'fleet_manager'), catchAsync(
 
 // GET /api/vehicles
 router.get('/', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (req, res) => {
-  const { type, status, region, search } = req.query;
-  const vehicles = Vehicle.getAll({ type, status, region, search });
+  const { type, status, region, search, page, limit } = req.query;
+  const vehicles = Vehicle.getAll({ type, status, region, search, page, limit });
   res.json(vehicles);
 }));
 
@@ -31,32 +33,8 @@ router.get('/:id', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async 
 }));
 
 // POST /api/vehicles
-router.post('/', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (req, res) => {
+router.post('/', auth, allowRoles('admin', 'fleet_manager'), validate(createVehicleSchema), catchAsync(async (req, res) => {
   const { registration_number, name, type, max_load_capacity, odometer, acquisition_cost, region } = req.body;
-
-  if (!registration_number || !name || !type || !max_load_capacity || !acquisition_cost) {
-    return res.status(400).json({ error: 'Missing required fields' });
-  }
-
-  if (typeof registration_number !== 'string' || registration_number.trim().length < 3) {
-    return res.status(400).json({ error: 'Registration number must be at least 3 characters' });
-  }
-
-  if (typeof name !== 'string' || name.trim().length < 2) {
-    return res.status(400).json({ error: 'Vehicle name must be at least 2 characters' });
-  }
-
-  if (!['truck', 'van', 'car', 'bus'].includes(type)) {
-    return res.status(400).json({ error: 'Invalid vehicle type. Must be: truck, van, car, bus' });
-  }
-
-  if (Number(max_load_capacity) <= 0) {
-    return res.status(400).json({ error: 'Max load capacity must be greater than 0' });
-  }
-
-  if (Number(acquisition_cost) <= 0) {
-    return res.status(400).json({ error: 'Acquisition cost must be greater than 0' });
-  }
 
   if (Vehicle.checkRegistrationExists(registration_number)) {
     return res.status(400).json({ error: 'Registration number already exists' });
@@ -67,7 +45,7 @@ router.post('/', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (r
 }));
 
 // PUT /api/vehicles/:id
-router.put('/:id', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (req, res) => {
+router.put('/:id', auth, allowRoles('admin', 'fleet_manager'), validate(updateVehicleSchema), catchAsync(async (req, res) => {
   const existing = Vehicle.getById(req.params.id);
   if (!existing) {
     return res.status(404).json({ error: 'Vehicle not found' });

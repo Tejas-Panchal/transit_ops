@@ -1,7 +1,8 @@
 const db = require('../config/database');
+const { paginate } = require('../utils/paginate');
 
 const Driver = {
-  getAll({ status, search } = {}) {
+  getAll({ status, search, page, limit } = {}) {
     let query = 'SELECT * FROM drivers WHERE 1=1';
     const params = [];
 
@@ -15,6 +16,10 @@ const Driver = {
     }
 
     query += ' ORDER BY created_at DESC';
+
+    if (page || limit) {
+      return paginate(query, params, { page, limit });
+    }
     return db.prepare(query).all(...params);
   },
 

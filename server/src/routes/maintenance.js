@@ -3,14 +3,16 @@ const Maintenance = require('../models/maintenance');
 const StatusEngine = require('../services/statusEngine');
 const auth = require('../middleware/auth');
 const allowRoles = require('../middleware/rbac');
+const validate = require('../middleware/validate');
+const { createMaintenanceSchema, updateMaintenanceSchema } = require('../validations');
 const catchAsync = require('../utils/catchAsync');
 
 const router = express.Router();
 
 // GET /api/maintenance
 router.get('/', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (req, res) => {
-  const { status, search } = req.query;
-  const logs = Maintenance.getAll({ status, search });
+  const { status, search, page, limit } = req.query;
+  const logs = Maintenance.getAll({ status, search, page, limit });
   res.json(logs);
 }));
 
@@ -24,19 +26,14 @@ router.get('/:id', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async 
 }));
 
 // POST /api/maintenance — create (auto-sets vehicle to in_shop)
-router.post('/', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (req, res) => {
+router.post('/', auth, allowRoles('admin', 'fleet_manager'), validate(createMaintenanceSchema), catchAsync(async (req, res) => {
   const { vehicle_id, description, cost, date } = req.body;
-
-  if (!vehicle_id || !description || !cost || !date) {
-    return res.status(400).json({ error: 'Missing required fields' });
-  }
-
   const log = StatusEngine.createMaintenance(parseInt(vehicle_id), { description, cost, date });
   res.status(201).json(log);
 }));
 
 // PUT /api/maintenance/:id — update (only open records)
-router.put('/:id', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (req, res) => {
+router.put('/:id', auth, allowRoles('admin', 'fleet_manager'), validate(updateMaintenanceSchema), catchAsync(async (req, res) => {
   const existing = Maintenance.getById(req.params.id);
   if (!existing) {
     return res.status(404).json({ error: 'Maintenance record not found' });

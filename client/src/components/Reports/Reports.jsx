@@ -2,8 +2,12 @@ import { useState, useEffect, useRef } from 'react'
 import { MoreVertical, Download, FileText } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, LineChart, Line } from 'recharts'
 import client from '../../api/client'
+import Spinner from '../Common/Spinner'
+import EmptyState from '../Common/EmptyState'
+import { useToast } from '../../contexts/ToastContext'
 
 function Reports() {
+  const { showToast } = useToast()
   const [fuelData, setFuelData] = useState([])
   const [costData, setCostData] = useState([])
   const [roiData, setRoiData] = useState([])
@@ -56,7 +60,7 @@ function Reports() {
       link.click()
       link.remove()
     } catch {
-      alert('Failed to export report')
+      showToast('error', 'Failed to export report')
     }
   }
 
@@ -72,11 +76,11 @@ function Reports() {
       link.click()
       link.remove()
     } catch {
-      alert('Failed to export PDF')
+      showToast('error', 'Failed to export PDF')
     }
   }
 
-  if (loading) return <div className="loading">Loading...</div>
+  if (loading) return <Spinner message="Loading reports..." />
 
   return (
     <div className="page">
@@ -128,7 +132,7 @@ function Reports() {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="loading">No fuel data</div>
+            <EmptyState title="No fuel data" />
           )}
         </div>
 
@@ -147,7 +151,7 @@ function Reports() {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="loading">No cost data</div>
+            <EmptyState title="No cost data" />
           )}
         </div>
 
@@ -165,7 +169,7 @@ function Reports() {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="loading">No ROI data</div>
+            <EmptyState title="No ROI data" />
           )}
         </div>
 
@@ -181,7 +185,7 @@ function Reports() {
               </LineChart>
             </ResponsiveContainer>
           ) : (
-            <div className="loading">No utilization data</div>
+            <EmptyState title="No utilization data" />
           )}
         </div>
       </div>

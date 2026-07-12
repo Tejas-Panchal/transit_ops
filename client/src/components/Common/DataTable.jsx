@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import EmptyState from './EmptyState'
 
 function DataTable({ columns, data, onRowClick, actions, pagination, onPageChange }) {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' })
@@ -42,7 +43,9 @@ function DataTable({ columns, data, onRowClick, actions, pagination, onPageChang
         <tbody>
           {sortedData.length === 0 ? (
             <tr>
-              <td colSpan={columns.length + (actions ? 1 : 0)} className="empty-row">No data found</td>
+              <td colSpan={columns.length + (actions ? 1 : 0)} className="empty-row">
+                <EmptyState title="No data found" />
+              </td>
             </tr>
           ) : (
             sortedData.map((row, idx) => (

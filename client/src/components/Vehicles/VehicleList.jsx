@@ -5,6 +5,9 @@ import DataTable from '../Common/DataTable'
 import SearchBar from '../Common/SearchBar'
 import FilterPanel from '../Common/FilterPanel'
 import StatusBadge from '../Common/StatusBadge'
+import ConfirmDialog from '../Common/ConfirmDialog'
+import Spinner from '../Common/Spinner'
+import { useToast } from '../../contexts/ToastContext'
 import VehicleForm from './VehicleForm'
 
 const VEHICLE_TYPES = [
@@ -32,12 +35,17 @@ const COLUMNS = [
 ]
 
 function VehicleList() {
+  const { showToast } = useToast()
   const [vehicles, setVehicles] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState({ type: '', status: '', region: '' })
+  const [page, setPage] = useState(1)
+  const [limit] = useState(20)
+  const [pagination, setPagination] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [editVehicle, setEditVehicle] = useState(null)
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, item: null })
 
   const fetchVehicles = useCallback(async () => {
     setLoading(true)
@@ -47,27 +55,40 @@ function VehicleList() {
       if (filters.type) params.set('type', filters.type)
       if (filters.status) params.set('status', filters.status)
       if (filters.region) params.set('region', filters.region)
+      params.set('page', page)
+      params.set('limit', limit)
 
       const res = await client.get(`/vehicles?${params.toString()}`)
-      setVehicles(res.data)
+      if (res.data.data) {
+        setVehicles(res.data.data)
+        setPagination({ page: res.data.page, totalPages: res.data.totalPages, total: res.data.total })
+      } else {
+        setVehicles(res.data)
+        setPagination(null)
+      }
     } catch (err) {
       console.error('Failed to fetch vehicles:', err)
     } finally {
       setLoading(false)
     }
-  }, [search, filters])
+  }, [search, filters, page, limit])
 
   useEffect(() => {
     fetchVehicles()
   }, [fetchVehicles])
 
-  const handleDelete = async (vehicle) => {
-    if (!window.confirm(`Delete vehicle ${vehicle.registration_number}?`)) return
+  const handleDelete = (vehicle) => {
+    setConfirmDialog({ isOpen: true, item: vehicle })
+  }
+
+  const handleConfirmDelete = async () => {
     try {
-      await client.delete(`/vehicles/${vehicle.id}`)
+      await client.delete(`/vehicles/${confirmDialog.item.id}`)
+      setConfirmDialog({ isOpen: false, item: null })
       fetchVehicles()
+      showToast('success', 'Vehicle deleted successfully')
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete vehicle')
+      showToast('error', err.response?.data?.error || 'Failed to delete vehicle')
     }
   }
 
@@ -88,6 +109,12 @@ function VehicleList() {
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }))
+    setPage(1)
+  }
+
+  const handleSearchChange = (val) => {
+    setSearch(val)
+    setPage(1)
   }
 
   return (
@@ -101,7 +128,7 @@ function VehicleList() {
       </div>
 
       <div className="page-toolbar">
-        <SearchBar value={search} onChange={setSearch} placeholder="Search vehicles..." />
+        <SearchBar value={search} onChange={handleSearchChange} placeholder="Search vehicles..." />
         <FilterPanel
           filters={[
             { key: 'type', label: 'Type', options: VEHICLE_TYPES },
@@ -113,11 +140,13 @@ function VehicleList() {
       </div>
 
       {loading ? (
-        <div className="loading">Loading...</div>
+        <Spinner message="Loading vehicles..." />
       ) : (
         <DataTable
           columns={COLUMNS}
           data={vehicles}
+          pagination={pagination}
+          onPageChange={(p) => setPage(p)}
           actions={(row) => (
             <>
               <button className="btn btn-secondary btn-sm" onClick={() => handleEdit(row)}>
@@ -138,6 +167,16 @@ function VehicleList() {
           onSave={handleFormSave}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog({ isOpen: false, item: null })}
+        onConfirm={handleConfirmDelete}
+        title="Delete Vehicle"
+        message={`Are you sure you want to delete ${confirmDialog.item?.registration_number}? This action cannot be undone.`}
+        confirmLabel="Delete"
+        confirmVariant="danger"
+      />
     </div>
   )
 }

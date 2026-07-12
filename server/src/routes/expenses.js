@@ -2,14 +2,16 @@ const express = require('express');
 const Expense = require('../models/expense');
 const auth = require('../middleware/auth');
 const allowRoles = require('../middleware/rbac');
+const validate = require('../middleware/validate');
+const { createExpenseSchema, updateExpenseSchema } = require('../validations');
 const catchAsync = require('../utils/catchAsync');
 
 const router = express.Router();
 
 // GET /api/expenses
 router.get('/', auth, allowRoles('admin', 'financial_analyst'), catchAsync(async (req, res) => {
-  const { type, search } = req.query;
-  const expenses = Expense.getAll({ type, search });
+  const { type, search, page, limit } = req.query;
+  const expenses = Expense.getAll({ type, search, page, limit });
   res.json(expenses);
 }));
 
@@ -23,20 +25,8 @@ router.get('/:id', auth, allowRoles('admin', 'financial_analyst'), catchAsync(as
 }));
 
 // POST /api/expenses
-router.post('/', auth, allowRoles('admin', 'financial_analyst'), catchAsync(async (req, res) => {
+router.post('/', auth, allowRoles('admin', 'financial_analyst'), validate(createExpenseSchema), catchAsync(async (req, res) => {
   const { vehicle_id, trip_id, type, amount, date, description } = req.body;
-
-  if (!vehicle_id || !type || !amount || !date) {
-    return res.status(400).json({ error: 'Missing required fields' });
-  }
-
-  if (Number(amount) <= 0) {
-    return res.status(400).json({ error: 'Amount must be greater than 0' });
-  }
-
-  if (!['toll', 'parking', 'fine', 'maintenance', 'other'].includes(type)) {
-    return res.status(400).json({ error: 'Invalid expense type. Must be: toll, parking, fine, maintenance, other' });
-  }
 
   const vehicle = require('../config/database').prepare('SELECT id FROM vehicles WHERE id = ?').get(vehicle_id);
   if (!vehicle) {
@@ -55,7 +45,7 @@ router.post('/', auth, allowRoles('admin', 'financial_analyst'), catchAsync(asyn
 }));
 
 // PUT /api/expenses/:id
-router.put('/:id', auth, allowRoles('admin', 'financial_analyst'), catchAsync(async (req, res) => {
+router.put('/:id', auth, allowRoles('admin', 'financial_analyst'), validate(updateExpenseSchema), catchAsync(async (req, res) => {
   const existing = Expense.getById(req.params.id);
   if (!existing) {
     return res.status(404).json({ error: 'Expense not found' });

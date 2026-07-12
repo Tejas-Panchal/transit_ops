@@ -1,16 +1,15 @@
 import { useState, useEffect } from 'react'
 import client from '../../api/client'
 import Modal from '../Common/Modal'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
+
+const DEFAULTS = {
+  source: '', destination: '', vehicle_id: '', driver_id: '',
+  cargo_weight: '', planned_distance: '',
+}
 
 function TripForm({ trip, onClose, onSave }) {
-  const [formData, setFormData] = useState({
-    source: '',
-    destination: '',
-    vehicle_id: '',
-    driver_id: '',
-    cargo_weight: '',
-    planned_distance: '',
-  })
+  const [formData, setFormData] = useState(DEFAULTS)
   const [vehicles, setVehicles] = useState([])
   const [drivers, setDrivers] = useState([])
   const [error, setError] = useState('')
@@ -45,6 +44,16 @@ function TripForm({ trip, onClose, onSave }) {
     }
   }, [trip])
 
+  const isDirty = trip
+    ? JSON.stringify(formData) !== JSON.stringify({
+        source: trip.source || '', destination: trip.destination || '',
+        vehicle_id: trip.vehicle_id || '', driver_id: trip.driver_id || '',
+        cargo_weight: trip.cargo_weight || '', planned_distance: trip.planned_distance || '',
+      })
+    : Object.values(formData).some((v, i) => v !== Object.values(DEFAULTS)[i])
+
+  const { requestClose, ConfirmElement } = useUnsavedChanges(isDirty)
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
@@ -69,7 +78,7 @@ function TripForm({ trip, onClose, onSave }) {
   }
 
   return (
-    <Modal isOpen={true} onClose={onClose} title={trip ? 'Edit Trip' : 'New Trip'}>
+    <Modal isOpen={true} onClose={() => requestClose(onClose)} title={trip ? 'Edit Trip' : 'New Trip'}>
       <form onSubmit={handleSubmit}>
         {error && <div className="form-error">{error}</div>}
 
@@ -154,7 +163,7 @@ function TripForm({ trip, onClose, onSave }) {
         </div>
 
         <div className="form-actions">
-          <button type="button" onClick={onClose} className="btn btn-secondary">
+          <button type="button" onClick={() => requestClose(onClose)} className="btn btn-secondary">
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={loading}>
@@ -162,6 +171,7 @@ function TripForm({ trip, onClose, onSave }) {
           </button>
         </div>
       </form>
+      {ConfirmElement}
     </Modal>
   )
 }

@@ -1,7 +1,8 @@
 const db = require('../config/database');
+const { paginate } = require('../utils/paginate');
 
 const FuelLog = {
-  getAll({ search } = {}) {
+  getAll({ search, page, limit } = {}) {
     let query = `
       SELECT f.*, v.name AS vehicle_name, v.registration_number AS vehicle_registration,
              t.id AS trip_ref
@@ -18,6 +19,10 @@ const FuelLog = {
     }
 
     query += ' ORDER BY f.created_at DESC';
+
+    if (page || limit) {
+      return paginate(query, params, { page, limit });
+    }
     return db.prepare(query).all(...params);
   },
 

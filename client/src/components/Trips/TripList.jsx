@@ -5,7 +5,11 @@ import DataTable from '../Common/DataTable'
 import SearchBar from '../Common/SearchBar'
 import FilterPanel from '../Common/FilterPanel'
 import StatusBadge from '../Common/StatusBadge'
+import ConfirmDialog from '../Common/ConfirmDialog'
+import Spinner from '../Common/Spinner'
+import { useToast } from '../../contexts/ToastContext'
 import TripForm from './TripForm'
+import TripCompleteForm from './TripCompleteForm'
 
 const STATUS_OPTIONS = [
   { value: 'draft', label: 'Draft' },
@@ -30,13 +34,25 @@ const COLUMNS = [
   { key: 'status', label: 'Status', render: (val) => <StatusBadge status={val} /> },
 ]
 
+const ACTION_CONFIG = {
+  delete: { title: 'Delete Trip', confirmLabel: 'Delete', confirmVariant: 'danger' },
+  dispatch: { title: 'Dispatch Trip', confirmLabel: 'Dispatch', confirmVariant: 'success' },
+  cancel: { title: 'Cancel Trip', confirmLabel: 'Cancel Trip', confirmVariant: 'danger' },
+}
+
 function TripList() {
+  const { showToast } = useToast()
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState({ status: '', date_from: '', date_to: '' })
+  const [page, setPage] = useState(1)
+  const [limit] = useState(20)
+  const [pagination, setPagination] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [editTrip, setEditTrip] = useState(null)
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, item: null, action: null })
+  const [completeTrip, setCompleteTrip] = useState(null)
 
   const fetchTrips = useCallback(async () => {
     setLoading(true)
@@ -46,70 +62,88 @@ function TripList() {
       if (filters.status) params.set('status', filters.status)
       if (filters.date_from) params.set('date_from', filters.date_from)
       if (filters.date_to) params.set('date_to', filters.date_to)
+      params.set('page', page)
+      params.set('limit', limit)
 
       const res = await client.get(`/trips?${params.toString()}`)
-      setTrips(res.data)
+      if (res.data.data) {
+        setTrips(res.data.data)
+        setPagination({ page: res.data.page, totalPages: res.data.totalPages, total: res.data.total })
+      } else {
+        setTrips(res.data)
+        setPagination(null)
+      }
     } catch (err) {
       console.error('Failed to fetch trips:', err)
     } finally {
       setLoading(false)
     }
-  }, [search, filters])
+  }, [search, filters, page, limit])
 
   useEffect(() => {
     fetchTrips()
   }, [fetchTrips])
 
-  const handleDelete = async (trip) => {
-    if (!window.confirm(`Delete trip #${trip.id}?`)) return
+  const openConfirm = (item, action) => {
+    setConfirmDialog({ isOpen: true, item, action })
+  }
+
+  const getConfirmMessage = () => {
+    const { item, action } = confirmDialog
+    if (!item) return ''
+    switch (action) {
+      case 'delete':
+        return `Are you sure you want to delete trip #${item.id}? This action cannot be undone.`
+      case 'dispatch':
+        return `Dispatch trip #${item.id} from ${item.source} to ${item.destination}?`
+      case 'cancel':
+        return `Cancel trip #${item.id}? This will set the vehicle and driver back to available.`
+      default:
+        return ''
+    }
+  }
+
+  const handleConfirm = async () => {
+    const { item, action } = confirmDialog
     try {
-      await client.delete(`/trips/${trip.id}`)
+      switch (action) {
+        case 'delete':
+          await client.delete(`/trips/${item.id}`)
+          break
+        case 'dispatch':
+          await client.post(`/trips/${item.id}/dispatch`)
+          break
+        case 'cancel':
+          await client.post(`/trips/${item.id}/cancel`)
+          break
+      }
+      setConfirmDialog({ isOpen: false, item: null, action: null })
       fetchTrips()
+      const labels = { delete: 'deleted', dispatch: 'dispatched', cancel: 'cancelled' }
+      showToast('success', `Trip ${labels[action]} successfully`)
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete trip')
+      showToast('error', err.response?.data?.error || `Failed to ${action} trip`)
+    }
+  }
+
+  const handleComplete = (trip) => {
+    setCompleteTrip(trip)
+  }
+
+  const handleCompleteSubmit = async (data) => {
+    try {
+      await client.post(`/trips/${completeTrip.id}/complete`, data)
+      setCompleteTrip(null)
+      fetchTrips()
+      showToast('success', 'Trip completed successfully')
+    } catch (err) {
+      showToast('error', err.response?.data?.error || 'Failed to complete trip')
     }
   }
 
   const handleEdit = (trip) => {
     setEditTrip(trip)
     setShowForm(true)
-  }
-
-  const handleDispatch = async (trip) => {
-    if (!window.confirm(`Dispatch trip #${trip.id}?`)) return
-    try {
-      await client.post(`/trips/${trip.id}/dispatch`)
-      fetchTrips()
-    } catch (err) {
-      alert(err.response?.data?.error || 'Failed to dispatch trip')
-    }
-  }
-
-  const handleComplete = async (trip) => {
-    const actualDistance = prompt('Enter actual distance (km):')
-    if (actualDistance === null) return
-    const fuelConsumed = prompt('Enter fuel consumed (liters):')
-    if (fuelConsumed === null) return
-
-    try {
-      await client.post(`/trips/${trip.id}/complete`, {
-        actual_distance: parseFloat(actualDistance),
-        fuel_consumed: parseFloat(fuelConsumed),
-      })
-      fetchTrips()
-    } catch (err) {
-      alert(err.response?.data?.error || 'Failed to complete trip')
-    }
-  }
-
-  const handleCancel = async (trip) => {
-    if (!window.confirm(`Cancel trip #${trip.id}?`)) return
-    try {
-      await client.post(`/trips/${trip.id}/cancel`)
-      fetchTrips()
-    } catch (err) {
-      alert(err.response?.data?.error || 'Failed to cancel trip')
-    }
   }
 
   const handleFormClose = () => {
@@ -124,7 +158,15 @@ function TripList() {
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }))
+    setPage(1)
   }
+
+  const handleSearchChange = (val) => {
+    setSearch(val)
+    setPage(1)
+  }
+
+  const cfg = ACTION_CONFIG[confirmDialog.action] || {}
 
   return (
     <div className="page">
@@ -137,7 +179,7 @@ function TripList() {
       </div>
 
       <div className="page-toolbar">
-        <SearchBar value={search} onChange={setSearch} placeholder="Search trips..." />
+        <SearchBar value={search} onChange={handleSearchChange} placeholder="Search trips..." />
         <FilterPanel
           filters={[
             { key: 'status', label: 'Status', options: STATUS_OPTIONS },
@@ -150,22 +192,24 @@ function TripList() {
       </div>
 
       {loading ? (
-        <div className="loading">Loading...</div>
+        <Spinner message="Loading trips..." />
       ) : (
         <DataTable
           columns={COLUMNS}
           data={trips}
+          pagination={pagination}
+          onPageChange={(p) => setPage(p)}
           actions={(row) => (
             <>
               {row.status === 'draft' && (
                 <>
-                  <button className="btn btn-primary btn-sm" onClick={() => handleDispatch(row)} title="Dispatch">
+                  <button className="btn btn-primary btn-sm" onClick={() => openConfirm(row, 'dispatch')} title="Dispatch">
                     <Send size={14} />
                   </button>
                   <button className="btn btn-secondary btn-sm" onClick={() => handleEdit(row)} title="Edit">
                     <Edit size={14} />
                   </button>
-                  <button className="btn btn-danger btn-sm" onClick={() => handleDelete(row)} title="Delete">
+                  <button className="btn btn-danger btn-sm" onClick={() => openConfirm(row, 'delete')} title="Delete">
                     <Trash2 size={14} />
                   </button>
                 </>
@@ -175,7 +219,7 @@ function TripList() {
                   <button className="btn btn-success btn-sm" onClick={() => handleComplete(row)} title="Complete">
                     <CheckCircle size={14} />
                   </button>
-                  <button className="btn btn-danger btn-sm" onClick={() => handleCancel(row)} title="Cancel">
+                  <button className="btn btn-danger btn-sm" onClick={() => openConfirm(row, 'cancel')} title="Cancel">
                     <XCircle size={14} />
                   </button>
                 </>
@@ -192,6 +236,24 @@ function TripList() {
           onSave={handleFormSave}
         />
       )}
+
+      {completeTrip && (
+        <TripCompleteForm
+          trip={completeTrip}
+          onClose={() => setCompleteTrip(null)}
+          onComplete={handleCompleteSubmit}
+        />
+      )}
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog({ isOpen: false, item: null, action: null })}
+        onConfirm={handleConfirm}
+        title={cfg.title}
+        message={getConfirmMessage()}
+        confirmLabel={cfg.confirmLabel}
+        confirmVariant={cfg.confirmVariant}
+      />
     </div>
   )
 }

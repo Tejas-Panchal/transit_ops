@@ -3,6 +3,8 @@ import { Truck, MapPin, Users, Activity, TrendingUp, AlertTriangle } from 'lucid
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import client from '../../api/client'
 import KPICard from './KPICard'
+import Spinner from '../Common/Spinner'
+import EmptyState from '../Common/EmptyState'
 
 const COLORS = ['#000000', '#22c55e', '#f97316', '#6b7280', '#3b82f6']
 
@@ -29,7 +31,7 @@ function Dashboard() {
     fetchDashboard()
   }, [])
 
-  if (loading) return <div className="loading">Loading...</div>
+  if (loading) return <Spinner message="Loading dashboard..." />
   if (!data) return <div className="loading">Failed to load dashboard</div>
 
   const costPieData = [
@@ -78,7 +80,7 @@ function Dashboard() {
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <div className="loading">No cost data available</div>
+            <EmptyState title="No cost data available" />
           )}
         </div>
 
@@ -97,7 +99,7 @@ function Dashboard() {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="loading">No vehicle cost data</div>
+            <EmptyState title="No vehicle cost data" />
           )}
         </div>
       </div>

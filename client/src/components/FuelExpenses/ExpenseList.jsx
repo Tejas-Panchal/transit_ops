@@ -4,6 +4,9 @@ import client from '../../api/client'
 import DataTable from '../Common/DataTable'
 import SearchBar from '../Common/SearchBar'
 import FilterPanel from '../Common/FilterPanel'
+import ConfirmDialog from '../Common/ConfirmDialog'
+import Spinner from '../Common/Spinner'
+import { useToast } from '../../contexts/ToastContext'
 import ExpenseForm from './ExpenseForm'
 
 const EXPENSE_TYPES = [
@@ -32,12 +35,17 @@ const COLUMNS = [
 ]
 
 function ExpenseList() {
+  const { showToast } = useToast()
   const [expenses, setExpenses] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState({ type: '' })
+  const [page, setPage] = useState(1)
+  const [limit] = useState(20)
+  const [pagination, setPagination] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [editExpense, setEditExpense] = useState(null)
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, item: null })
 
   const fetchExpenses = useCallback(async () => {
     setLoading(true)
@@ -45,27 +53,40 @@ function ExpenseList() {
       const params = new URLSearchParams()
       if (search) params.set('search', search)
       if (filters.type) params.set('type', filters.type)
+      params.set('page', page)
+      params.set('limit', limit)
 
       const res = await client.get(`/expenses?${params.toString()}`)
-      setExpenses(res.data)
+      if (res.data.data) {
+        setExpenses(res.data.data)
+        setPagination({ page: res.data.page, totalPages: res.data.totalPages, total: res.data.total })
+      } else {
+        setExpenses(res.data)
+        setPagination(null)
+      }
     } catch (err) {
       console.error('Failed to fetch expenses:', err)
     } finally {
       setLoading(false)
     }
-  }, [search, filters])
+  }, [search, filters, page, limit])
 
   useEffect(() => {
     fetchExpenses()
   }, [fetchExpenses])
 
-  const handleDelete = async (expense) => {
-    if (!window.confirm(`Delete expense #${expense.id}?`)) return
+  const handleDelete = (expense) => {
+    setConfirmDialog({ isOpen: true, item: expense })
+  }
+
+  const handleConfirmDelete = async () => {
     try {
-      await client.delete(`/expenses/${expense.id}`)
+      await client.delete(`/expenses/${confirmDialog.item.id}`)
+      setConfirmDialog({ isOpen: false, item: null })
       fetchExpenses()
+      showToast('success', 'Expense deleted successfully')
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete expense')
+      showToast('error', err.response?.data?.error || 'Failed to delete expense')
     }
   }
 
@@ -86,6 +107,12 @@ function ExpenseList() {
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }))
+    setPage(1)
+  }
+
+  const handleSearchChange = (val) => {
+    setSearch(val)
+    setPage(1)
   }
 
   return (
@@ -99,7 +126,7 @@ function ExpenseList() {
       </div>
 
       <div className="page-toolbar">
-        <SearchBar value={search} onChange={setSearch} placeholder="Search expenses..." />
+        <SearchBar value={search} onChange={handleSearchChange} placeholder="Search expenses..." />
         <FilterPanel
           filters={[
             { key: 'type', label: 'Type', options: EXPENSE_TYPES },
@@ -110,11 +137,13 @@ function ExpenseList() {
       </div>
 
       {loading ? (
-        <div className="loading">Loading...</div>
+        <Spinner message="Loading expenses..." />
       ) : (
         <DataTable
           columns={COLUMNS}
           data={expenses}
+          pagination={pagination}
+          onPageChange={(p) => setPage(p)}
           actions={(row) => (
             <>
               <button className="btn btn-secondary btn-sm" onClick={() => handleEdit(row)} title="Edit">
@@ -135,6 +164,16 @@ function ExpenseList() {
           onSave={handleFormSave}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog({ isOpen: false, item: null })}
+        onConfirm={handleConfirmDelete}
+        title="Delete Expense"
+        message={`Are you sure you want to delete expense #${confirmDialog.item?.id}? This action cannot be undone.`}
+        confirmLabel="Delete"
+        confirmVariant="danger"
+      />
     </div>
   )
 }
