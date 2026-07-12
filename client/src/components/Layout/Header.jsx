@@ -1,4 +1,5 @@
 import { useAuth } from '../../contexts/AuthContext'
+import { LogOut } from 'lucide-react'
 
 function Header() {
   const { user, logout } = useAuth()
@@ -11,6 +12,7 @@ function Header() {
           <span className="header-user-role">{user?.role?.replace('_', ' ')}</span>
         </div>
         <button onClick={logout} className="btn btn-ghost">
+          <LogOut size={16} />
           Logout
         </button>
       </div>

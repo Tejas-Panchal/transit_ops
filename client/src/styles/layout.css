@@ -29,7 +29,9 @@
 }
 
 .sidebar-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   padding: 0.75rem var(--spacing-lg);
   color: var(--color-gray-300);
   text-decoration: none;

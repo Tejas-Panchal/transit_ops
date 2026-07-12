@@ -13,8 +13,8 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Placeholder route mounts (will be replaced in later phases)
-// app.use('/api/auth', require('./routes/auth'));
+// Route mounts
+app.use('/api/auth', require('./routes/auth'));
 // app.use('/api/vehicles', require('./routes/vehicles'));
 // app.use('/api/drivers', require('./routes/drivers'));
 // app.use('/api/trips', require('./routes/trips'));
