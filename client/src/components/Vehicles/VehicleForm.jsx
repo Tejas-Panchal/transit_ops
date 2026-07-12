@@ -1,9 +1,191 @@
-function VehicleForm() {
+import { useState, useEffect } from 'react'
+import client from '../../api/client'
+import Modal from '../Common/Modal'
+
+const VEHICLE_TYPES = [
+  { value: 'truck', label: 'Truck' },
+  { value: 'van', label: 'Van' },
+  { value: 'car', label: 'Car' },
+  { value: 'other', label: 'Other' },
+]
+
+const STATUS_OPTIONS = [
+  { value: 'available', label: 'Available' },
+  { value: 'on_trip', label: 'On Trip' },
+  { value: 'in_shop', label: 'In Shop' },
+  { value: 'retired', label: 'Retired' },
+]
+
+function VehicleForm({ vehicle, onClose, onSave }) {
+  const [formData, setFormData] = useState({
+    registration_number: '',
+    name: '',
+    type: 'truck',
+    max_load_capacity: '',
+    odometer: '0',
+    acquisition_cost: '',
+    region: '',
+    status: 'available',
+  })
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (vehicle) {
+      setFormData({
+        registration_number: vehicle.registration_number || '',
+        name: vehicle.name || '',
+        type: vehicle.type || 'truck',
+        max_load_capacity: vehicle.max_load_capacity || '',
+        odometer: vehicle.odometer || '0',
+        acquisition_cost: vehicle.acquisition_cost || '',
+        region: vehicle.region || '',
+        status: vehicle.status || 'available',
+      })
+    }
+  }, [vehicle])
+
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value })
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+
+    try {
+      if (vehicle) {
+        await client.put(`/vehicles/${vehicle.id}`, formData)
+      } else {
+        await client.post('/vehicles', formData)
+      }
+      onSave()
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to save vehicle')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="page">
-      <h1>Vehicle Form</h1>
-      <p>Coming soon...</p>
-    </div>
+    <Modal isOpen={true} onClose={onClose} title={vehicle ? 'Edit Vehicle' : 'Add Vehicle'}>
+      <form onSubmit={handleSubmit}>
+        {error && <div className="form-error">{error}</div>}
+
+        <div className="form-group">
+          <label htmlFor="registration_number">Registration Number *</label>
+          <input
+            id="registration_number"
+            name="registration_number"
+            type="text"
+            value={formData.registration_number}
+            onChange={handleChange}
+            required
+            placeholder="e.g., GJ-01-AA-1234"
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="name">Vehicle Name *</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            value={formData.name}
+            onChange={handleChange}
+            required
+            placeholder="e.g., Tata Ace"
+          />
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="type">Type *</label>
+            <select id="type" name="type" value={formData.type} onChange={handleChange}>
+              {VEHICLE_TYPES.map(t => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="region">Region</label>
+            <input
+              id="region"
+              name="region"
+              type="text"
+              value={formData.region}
+              onChange={handleChange}
+              placeholder="e.g., Ahmedabad"
+            />
+          </div>
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="max_load_capacity">Max Load Capacity (kg) *</label>
+            <input
+              id="max_load_capacity"
+              name="max_load_capacity"
+              type="number"
+              value={formData.max_load_capacity}
+              onChange={handleChange}
+              required
+              min="0"
+              placeholder="e.g., 1500"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="acquisition_cost">Acquisition Cost (₹) *</label>
+            <input
+              id="acquisition_cost"
+              name="acquisition_cost"
+              type="number"
+              value={formData.acquisition_cost}
+              onChange={handleChange}
+              required
+              min="0"
+              placeholder="e.g., 800000"
+            />
+          </div>
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="odometer">Odometer (km)</label>
+          <input
+            id="odometer"
+            name="odometer"
+            type="number"
+            value={formData.odometer}
+            onChange={handleChange}
+            min="0"
+            placeholder="e.g., 45000"
+          />
+        </div>
+
+        {vehicle && (
+          <div className="form-group">
+            <label htmlFor="status">Status</label>
+            <select id="status" name="status" value={formData.status} onChange={handleChange}>
+              {STATUS_OPTIONS.map(s => (
+                <option key={s.value} value={s.value}>{s.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="form-actions">
+          <button type="button" onClick={onClose} className="btn btn-secondary">
+            Cancel
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={loading}>
+            {loading ? 'Saving...' : (vehicle ? 'Update' : 'Create')}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
