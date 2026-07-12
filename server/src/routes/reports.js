@@ -189,7 +189,13 @@ router.get('/export/csv', auth, allowRoles('admin', 'fleet_manager', 'financial_
     return res.status(400).json({ error: 'Invalid export type' });
   }
 
-  const csv = [headers.join(','), ...rows.map(r => Object.values(r).join(','))].join('\n');
+  const csv = [headers.join(','), ...rows.map(r => Object.values(r).map(v => {
+    const s = String(v ?? '');
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  }).join(','))].join('\n');
 
   res.setHeader('Content-Type', 'text/csv');
   res.setHeader('Content-Disposition', `attachment; filename="${type}-report.csv"`);

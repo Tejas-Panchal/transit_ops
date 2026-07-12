@@ -34,7 +34,7 @@ function TripList() {
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState({ status: '' })
+  const [filters, setFilters] = useState({ status: '', date_from: '', date_to: '' })
   const [showForm, setShowForm] = useState(false)
   const [editTrip, setEditTrip] = useState(null)
 
@@ -44,6 +44,8 @@ function TripList() {
       const params = new URLSearchParams()
       if (search) params.set('search', search)
       if (filters.status) params.set('status', filters.status)
+      if (filters.date_from) params.set('date_from', filters.date_from)
+      if (filters.date_to) params.set('date_to', filters.date_to)
 
       const res = await client.get(`/trips?${params.toString()}`)
       setTrips(res.data)
@@ -139,6 +141,8 @@ function TripList() {
         <FilterPanel
           filters={[
             { key: 'status', label: 'Status', options: STATUS_OPTIONS },
+            { key: 'date_from', label: 'From Date', type: 'date' },
+            { key: 'date_to', label: 'To Date', type: 'date' },
           ]}
           values={filters}
           onChange={handleFilterChange}

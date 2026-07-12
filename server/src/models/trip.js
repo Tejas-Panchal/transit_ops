@@ -1,7 +1,7 @@
 const db = require('../config/database');
 
 const Trip = {
-  getAll({ status, search } = {}) {
+  getAll({ status, search, date_from, date_to } = {}) {
     let query = `
       SELECT t.*,
              v.name AS vehicle_name, v.registration_number AS vehicle_registration,
@@ -20,6 +20,14 @@ const Trip = {
     if (search) {
       query += ' AND (t.source LIKE ? OR t.destination LIKE ?)';
       params.push(`%${search}%`, `%${search}%`);
+    }
+    if (date_from) {
+      query += ' AND t.created_at >= ?';
+      params.push(date_from);
+    }
+    if (date_to) {
+      query += ' AND t.created_at <= ?';
+      params.push(date_to + ' 23:59:59');
     }
 
     query += ' ORDER BY t.created_at DESC';

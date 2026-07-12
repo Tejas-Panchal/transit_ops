@@ -104,12 +104,16 @@ function drawFuelEfficiency(doc) {
 function drawOperationalCosts(doc) {
   const headers = ['Vehicle', 'Registration', 'Fuel (₹)', 'Maintenance (₹)', 'Expenses (₹)', 'Total (₹)'];
   const rows = db.prepare(`
-    SELECT v.name, v.registration_number,
-           COALESCE((SELECT SUM(f.total_cost) FROM fuel_logs f WHERE f.vehicle_id = v.id), 0),
-           COALESCE((SELECT SUM(m.cost) FROM maintenance_logs m WHERE m.vehicle_id = v.id), 0),
-           COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.vehicle_id = v.id), 0)
-    FROM vehicles v
-    ORDER BY (fuel_cost + maintenance_cost + expense_cost) DESC
+    SELECT name, registration_number, fuel_cost, maintenance_cost, expense_cost,
+           (fuel_cost + maintenance_cost + expense_cost) as total_cost
+    FROM (
+      SELECT v.name, v.registration_number,
+             COALESCE((SELECT SUM(f.total_cost) FROM fuel_logs f WHERE f.vehicle_id = v.id), 0) as fuel_cost,
+             COALESCE((SELECT SUM(m.cost) FROM maintenance_logs m WHERE m.vehicle_id = v.id), 0) as maintenance_cost,
+             COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.vehicle_id = v.id), 0) as expense_cost
+      FROM vehicles v
+    )
+    ORDER BY total_cost DESC
   `).all();
 
   drawTable(doc, headers, rows.map(r => {

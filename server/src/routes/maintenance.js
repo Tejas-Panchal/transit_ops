@@ -71,6 +71,14 @@ router.delete('/:id', auth, allowRoles('admin', 'fleet_manager'), catchAsync(asy
   }
 
   Maintenance.delete(req.params.id);
+
+  if (existing.status === 'open') {
+    const vehicle = require('../config/database').prepare('SELECT * FROM vehicles WHERE id = ?').get(existing.vehicle_id);
+    if (vehicle && vehicle.status === 'in_shop') {
+      require('../config/database').prepare("UPDATE vehicles SET status = 'available', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(existing.vehicle_id);
+    }
+  }
+
   res.json({ message: 'Maintenance record deleted' });
 }));
 

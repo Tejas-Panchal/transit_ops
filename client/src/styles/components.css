@@ -136,7 +136,8 @@
   text-transform: uppercase;
 }
 
-.filter-group select {
+.filter-group select,
+.filter-group input[type="date"] {
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   border: 2px solid var(--border-color);
@@ -146,7 +147,8 @@
   min-width: 120px;
 }
 
-.filter-group select:focus {
+.filter-group select:focus,
+.filter-group input[type="date"]:focus {
   outline: none;
   border-color: var(--color-black);
 }

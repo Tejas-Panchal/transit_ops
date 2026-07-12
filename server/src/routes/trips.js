@@ -9,8 +9,8 @@ const router = express.Router();
 
 // GET /api/trips
 router.get('/', auth, allowRoles('admin', 'fleet_manager', 'driver'), catchAsync(async (req, res) => {
-  const { status, search } = req.query;
-  const trips = Trip.getAll({ status, search });
+  const { status, search, date_from, date_to } = req.query;
+  const trips = Trip.getAll({ status, search, date_from, date_to });
   res.json(trips);
 }));
 
@@ -29,6 +29,15 @@ router.post('/', auth, allowRoles('admin', 'fleet_manager', 'driver'), catchAsyn
 
   if (!source || !destination || !vehicle_id || !driver_id || !cargo_weight || !planned_distance) {
     return res.status(400).json({ error: 'Missing required fields' });
+  }
+
+  const vehicle = require('../config/database').prepare('SELECT * FROM vehicles WHERE id = ?').get(vehicle_id);
+  if (!vehicle) {
+    return res.status(400).json({ error: 'Vehicle not found' });
+  }
+
+  if (cargo_weight > vehicle.max_load_capacity) {
+    return res.status(400).json({ error: `Cargo weight (${cargo_weight} kg) exceeds vehicle max load capacity (${vehicle.max_load_capacity} kg)` });
   }
 
   const trip = Trip.create({

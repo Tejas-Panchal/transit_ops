@@ -21,7 +21,7 @@ function Sidebar() {
   return (
     <aside className={`sidebar ${isOpen ? '' : 'collapsed'}`}>
       <div className="sidebar-brand">
-        <button onClick={() => setIsOpen(!isOpen)} className="sidebar-toggle">
+        <button onClick={() => setIsOpen(!isOpen)} className="sidebar-toggle" aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}>
           {isOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
         </button>
         {isOpen && <h1 className="sidebar-logo">TransitOps</h1>}

@@ -45,13 +45,13 @@ async function seed() {
   `);
 
   const vehicles = [
-    { reg: 'GJ-01-AA-1234', name: 'Tata Ace', type: 'truck', maxLoad: 1500, odometer: 45000, cost: 800000, status: 'available', region: 'Ahmedabad' },
+    { reg: 'GJ-01-AA-1234', name: 'Tata Ace', type: 'truck', maxLoad: 1500, odometer: 45000, cost: 800000, status: 'on_trip', region: 'Ahmedabad' },
     { reg: 'GJ-02-BB-5678', name: 'Mahindra Bolero', type: 'van', maxLoad: 800, odometer: 32000, cost: 1200000, status: 'in_shop', region: 'Gandhinagar' },
     { reg: 'GJ-03-CC-9012', name: 'Ashok Leyland Dost', type: 'truck', maxLoad: 2000, odometer: 67000, cost: 1500000, status: 'available', region: 'Surat' },
     { reg: 'GJ-04-DD-3456', name: 'Toyota Hilux', type: 'van', maxLoad: 1000, odometer: 12000, cost: 1800000, status: 'available', region: 'Vadodara' },
     { reg: 'GJ-05-EE-7890', name: 'Eicher Pro 3015', type: 'truck', maxLoad: 3000, odometer: 85000, cost: 2200000, status: 'retired', region: 'Rajkot' },
     { reg: 'GJ-06-FF-2345', name: 'Maruti Suzuki Eeco', type: 'car', maxLoad: 500, odometer: 8000, cost: 500000, status: 'in_shop', region: 'Ahmedabad' },
-    { reg: 'GJ-07-GG-6789', name: 'TATA LPT 2518', type: 'truck', maxLoad: 5000, odometer: 120000, cost: 3500000, status: 'available', region: 'Surat' },
+    { reg: 'GJ-07-GG-6789', name: 'TATA LPT 2518', type: 'truck', maxLoad: 5000, odometer: 120000, cost: 3500000, status: 'on_trip', region: 'Surat' },
     { reg: 'GJ-08-HH-0123', name: 'Force Traveller', type: 'van', maxLoad: 1200, odometer: 55000, cost: 1600000, status: 'available', region: 'Baroda' },
     { reg: 'GJ-09-II-4567', name: 'Mahindra Jeeto', type: 'truck', maxLoad: 800, odometer: 28000, cost: 600000, status: 'available', region: 'Ahmedabad' },
     { reg: 'GJ-10-JJ-8901', name: 'Ashok Leyland Partner', type: 'truck', maxLoad: 2500, odometer: 72000, cost: 1900000, status: 'available', region: 'Rajkot' },
@@ -70,7 +70,7 @@ async function seed() {
 
   const drivers = [
     { userId: 3, name: 'John Driver', license: 'GJ-2023-001', category: 'B', expiry: '2027-12-31', contact: '9876543210', score: 85, status: 'available' },
-    { userId: null, name: 'Rajesh Kumar', license: 'GJ-2023-002', category: 'B', expiry: '2026-06-30', contact: '9876543211', score: 92, status: 'available' },
+    { userId: null, name: 'Rajesh Kumar', license: 'GJ-2023-002', category: 'B', expiry: '2026-06-30', contact: '9876543211', score: 92, status: 'on_trip' },
     { userId: null, name: 'Amit Singh', license: 'GJ-2023-003', category: 'A', expiry: '2025-12-31', contact: '9876543212', score: 78, status: 'off_duty' },
     { userId: null, name: 'Priya Patel', license: 'GJ-2024-004', category: 'C', expiry: '2027-06-15', contact: '9876543213', score: 95, status: 'available' },
     { userId: null, name: 'Vikram Joshi', license: 'GJ-2024-005', category: 'A', expiry: '2026-07-20', contact: '9876543214', score: 70, status: 'available' },
@@ -78,7 +78,7 @@ async function seed() {
     { userId: null, name: 'Sunil Verma', license: 'GJ-2024-007', category: 'A', expiry: '2028-03-15', contact: '9876543216', score: 91, status: 'available' },
     { userId: null, name: 'Ravi Desai', license: 'GJ-2024-008', category: 'B', expiry: '2026-08-10', contact: '9876543217', score: 65, status: 'suspended' },
     { userId: null, name: 'Anjali Mehta', license: 'GJ-2024-009', category: 'C', expiry: '2028-01-20', contact: '9876543218', score: 97, status: 'available' },
-    { userId: null, name: 'Manoj Tiwari', license: 'GJ-2024-010', category: 'A', expiry: '2026-05-15', contact: '9876543219', score: 82, status: 'available' },
+    { userId: null, name: 'Manoj Tiwari', license: 'GJ-2024-010', category: 'A', expiry: '2026-05-15', contact: '9876543219', score: 82, status: 'on_trip' },
   ];
 
   for (const d of drivers) {

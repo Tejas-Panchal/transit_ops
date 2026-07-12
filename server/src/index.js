@@ -53,7 +53,11 @@ cron.schedule('0 8 * * *', async () => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  if (err.status && err.status < 500) {
+    // Expected business errors (AppError) — no stack trace
+  } else {
+    console.error(err.stack);
+  }
   res.status(err.status || 500).json({
     error: err.message || 'Internal Server Error'
   });

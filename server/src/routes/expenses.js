@@ -30,6 +30,26 @@ router.post('/', auth, allowRoles('admin', 'financial_analyst'), catchAsync(asyn
     return res.status(400).json({ error: 'Missing required fields' });
   }
 
+  if (Number(amount) <= 0) {
+    return res.status(400).json({ error: 'Amount must be greater than 0' });
+  }
+
+  if (!['toll', 'parking', 'fine', 'maintenance', 'other'].includes(type)) {
+    return res.status(400).json({ error: 'Invalid expense type. Must be: toll, parking, fine, maintenance, other' });
+  }
+
+  const vehicle = require('../config/database').prepare('SELECT id FROM vehicles WHERE id = ?').get(vehicle_id);
+  if (!vehicle) {
+    return res.status(400).json({ error: 'Vehicle not found' });
+  }
+
+  if (trip_id) {
+    const trip = require('../config/database').prepare('SELECT id FROM trips WHERE id = ?').get(trip_id);
+    if (!trip) {
+      return res.status(400).json({ error: 'Trip not found' });
+    }
+  }
+
   const expense = Expense.create({ vehicle_id, trip_id, type, amount, date, description });
   res.status(201).json(expense);
 }));

@@ -21,7 +21,7 @@ function Header() {
             <span className="header-user-role">{user?.role?.replace('_', ' ')}</span>
           </div>
         </div>
-        <button onClick={logout} className="btn btn-ghost">
+        <button onClick={logout} className="btn btn-ghost" aria-label="Logout">
           <LogOut size={16} />
           Logout
         </button>

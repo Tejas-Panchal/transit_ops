@@ -30,38 +30,102 @@ function App() {
         <Route element={<Layout />}>
           <Route path="/dashboard" element={<Dashboard />} />
 
-          {/* Vehicles */}
-          <Route path="/vehicles" element={<VehicleList />} />
-          <Route path="/vehicles/new" element={<VehicleForm />} />
-          <Route path="/vehicles/:id" element={<VehicleForm />} />
+          {/* Vehicles — admin, fleet_manager */}
+          <Route path="/vehicles" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager']}>
+              <VehicleList />
+            </ProtectedRoute>
+          } />
+          <Route path="/vehicles/new" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager']}>
+              <VehicleForm />
+            </ProtectedRoute>
+          } />
+          <Route path="/vehicles/:id" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager']}>
+              <VehicleForm />
+            </ProtectedRoute>
+          } />
 
-          {/* Drivers */}
-          <Route path="/drivers" element={<DriverList />} />
-          <Route path="/drivers/new" element={<DriverForm />} />
-          <Route path="/drivers/:id" element={<DriverForm />} />
+          {/* Drivers — admin, fleet_manager, safety_officer */}
+          <Route path="/drivers" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager', 'safety_officer']}>
+              <DriverList />
+            </ProtectedRoute>
+          } />
+          <Route path="/drivers/new" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager', 'safety_officer']}>
+              <DriverForm />
+            </ProtectedRoute>
+          } />
+          <Route path="/drivers/:id" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager', 'safety_officer']}>
+              <DriverForm />
+            </ProtectedRoute>
+          } />
 
-          {/* Trips */}
+          {/* Trips — all authenticated */}
           <Route path="/trips" element={<TripList />} />
           <Route path="/trips/new" element={<TripForm />} />
           <Route path="/trips/:id" element={<TripForm />} />
 
-          {/* Maintenance */}
-          <Route path="/maintenance" element={<MaintenanceList />} />
-          <Route path="/maintenance/new" element={<MaintenanceForm />} />
-          <Route path="/maintenance/:id" element={<MaintenanceForm />} />
+          {/* Maintenance — admin, fleet_manager */}
+          <Route path="/maintenance" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager']}>
+              <MaintenanceList />
+            </ProtectedRoute>
+          } />
+          <Route path="/maintenance/new" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager']}>
+              <MaintenanceForm />
+            </ProtectedRoute>
+          } />
+          <Route path="/maintenance/:id" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager']}>
+              <MaintenanceForm />
+            </ProtectedRoute>
+          } />
 
-          {/* Fuel Logs */}
-          <Route path="/fuel-logs" element={<FuelLogList />} />
-          <Route path="/fuel-logs/new" element={<FuelLogForm />} />
-          <Route path="/fuel-logs/:id" element={<FuelLogForm />} />
+          {/* Fuel Logs — admin, financial_analyst */}
+          <Route path="/fuel-logs" element={
+            <ProtectedRoute allowedRoles={['admin', 'financial_analyst']}>
+              <FuelLogList />
+            </ProtectedRoute>
+          } />
+          <Route path="/fuel-logs/new" element={
+            <ProtectedRoute allowedRoles={['admin', 'financial_analyst']}>
+              <FuelLogForm />
+            </ProtectedRoute>
+          } />
+          <Route path="/fuel-logs/:id" element={
+            <ProtectedRoute allowedRoles={['admin', 'financial_analyst']}>
+              <FuelLogForm />
+            </ProtectedRoute>
+          } />
 
-          {/* Expenses */}
-          <Route path="/expenses" element={<ExpenseList />} />
-          <Route path="/expenses/new" element={<ExpenseForm />} />
-          <Route path="/expenses/:id" element={<ExpenseForm />} />
+          {/* Expenses — admin, financial_analyst */}
+          <Route path="/expenses" element={
+            <ProtectedRoute allowedRoles={['admin', 'financial_analyst']}>
+              <ExpenseList />
+            </ProtectedRoute>
+          } />
+          <Route path="/expenses/new" element={
+            <ProtectedRoute allowedRoles={['admin', 'financial_analyst']}>
+              <ExpenseForm />
+            </ProtectedRoute>
+          } />
+          <Route path="/expenses/:id" element={
+            <ProtectedRoute allowedRoles={['admin', 'financial_analyst']}>
+              <ExpenseForm />
+            </ProtectedRoute>
+          } />
 
-          {/* Reports */}
-          <Route path="/reports" element={<Reports />} />
+          {/* Reports — admin, financial_analyst */}
+          <Route path="/reports" element={
+            <ProtectedRoute allowedRoles={['admin', 'financial_analyst']}>
+              <Reports />
+            </ProtectedRoute>
+          } />
         </Route>
       </Route>
 

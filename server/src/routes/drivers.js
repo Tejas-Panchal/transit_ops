@@ -36,6 +36,27 @@ router.post('/', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (r
     return res.status(400).json({ error: 'Missing required fields' });
   }
 
+  if (typeof name !== 'string' || name.trim().length < 2) {
+    return res.status(400).json({ error: 'Driver name must be at least 2 characters' });
+  }
+
+  if (typeof license_number !== 'string' || license_number.trim().length < 3) {
+    return res.status(400).json({ error: 'License number must be at least 3 characters' });
+  }
+
+  if (!['A', 'B', 'C'].includes(license_category)) {
+    return res.status(400).json({ error: 'Invalid license category. Must be: A, B, C' });
+  }
+
+  const today = new Date().toISOString().split('T')[0];
+  if (license_expiry_date < today) {
+    return res.status(400).json({ error: 'License expiry date must be in the future' });
+  }
+
+  if (safety_score !== undefined && (Number(safety_score) < 0 || Number(safety_score) > 100)) {
+    return res.status(400).json({ error: 'Safety score must be between 0 and 100' });
+  }
+
   if (Driver.checkLicenseExists(license_number)) {
     return res.status(400).json({ error: 'License number already exists' });
   }

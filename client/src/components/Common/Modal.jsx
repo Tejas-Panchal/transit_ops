@@ -18,7 +18,7 @@ function Modal({ isOpen, onClose, title, children }) {
       <div className="modal-container" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{title}</h2>
-          <button onClick={onClose} className="modal-close">
+          <button onClick={onClose} className="modal-close" aria-label="Close modal">
             <X size={20} />
           </button>
         </div>

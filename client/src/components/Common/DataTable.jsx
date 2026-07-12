@@ -69,6 +69,7 @@ function DataTable({ columns, data, onRowClick, actions, pagination, onPageChang
             onClick={() => onPageChange?.(pagination.page - 1)}
             disabled={pagination.page <= 1}
             className="btn btn-secondary btn-sm"
+            aria-label="Previous page"
           >
             Previous
           </button>
@@ -79,6 +80,7 @@ function DataTable({ columns, data, onRowClick, actions, pagination, onPageChang
             onClick={() => onPageChange?.(pagination.page + 1)}
             disabled={pagination.page >= pagination.totalPages}
             className="btn btn-secondary btn-sm"
+            aria-label="Next page"
           >
             Next
           </button>

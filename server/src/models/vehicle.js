@@ -87,10 +87,13 @@ const Vehicle = {
     const doc = db.prepare('SELECT * FROM vehicle_documents WHERE id = ?').get(docId);
     if (doc) {
       const filePath = path.join(__dirname, '../../uploads', doc.filename);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
-      db.prepare('DELETE FROM vehicle_documents WHERE id = ?').run(docId);
+      const transaction = db.transaction(() => {
+        db.prepare('DELETE FROM vehicle_documents WHERE id = ?').run(docId);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      });
+      transaction();
     }
     return doc;
   },

@@ -38,6 +38,26 @@ router.post('/', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (r
     return res.status(400).json({ error: 'Missing required fields' });
   }
 
+  if (typeof registration_number !== 'string' || registration_number.trim().length < 3) {
+    return res.status(400).json({ error: 'Registration number must be at least 3 characters' });
+  }
+
+  if (typeof name !== 'string' || name.trim().length < 2) {
+    return res.status(400).json({ error: 'Vehicle name must be at least 2 characters' });
+  }
+
+  if (!['truck', 'van', 'car', 'bus'].includes(type)) {
+    return res.status(400).json({ error: 'Invalid vehicle type. Must be: truck, van, car, bus' });
+  }
+
+  if (Number(max_load_capacity) <= 0) {
+    return res.status(400).json({ error: 'Max load capacity must be greater than 0' });
+  }
+
+  if (Number(acquisition_cost) <= 0) {
+    return res.status(400).json({ error: 'Acquisition cost must be greater than 0' });
+  }
+
   if (Vehicle.checkRegistrationExists(registration_number)) {
     return res.status(400).json({ error: 'Registration number already exists' });
   }
@@ -58,6 +78,22 @@ router.put('/:id', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async 
   if (registration_number && registration_number !== existing.registration_number) {
     if (Vehicle.checkRegistrationExists(registration_number, req.params.id)) {
       return res.status(400).json({ error: 'Registration number already exists' });
+    }
+  }
+
+  if (status === 'retired' && existing.status !== 'retired') {
+    const db = require('../config/database');
+    const activeTrip = db.prepare(
+      "SELECT id FROM trips WHERE vehicle_id = ? AND status IN ('draft', 'dispatched') LIMIT 1"
+    ).get(req.params.id);
+    if (activeTrip) {
+      return res.status(400).json({ error: 'Cannot retire vehicle with active trips' });
+    }
+    const openMaintenance = db.prepare(
+      "SELECT id FROM maintenance_logs WHERE vehicle_id = ? AND status = 'open' LIMIT 1"
+    ).get(req.params.id);
+    if (openMaintenance) {
+      return res.status(400).json({ error: 'Cannot retire vehicle with open maintenance records' });
     }
   }
 

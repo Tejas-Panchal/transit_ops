@@ -30,6 +30,26 @@ router.post('/', auth, allowRoles('admin', 'financial_analyst'), catchAsync(asyn
     return res.status(400).json({ error: 'Missing required fields' });
   }
 
+  if (Number(liters) <= 0) {
+    return res.status(400).json({ error: 'Liters must be greater than 0' });
+  }
+
+  if (Number(cost_per_liter) <= 0) {
+    return res.status(400).json({ error: 'Cost per liter must be greater than 0' });
+  }
+
+  const vehicle = require('../config/database').prepare('SELECT id FROM vehicles WHERE id = ?').get(vehicle_id);
+  if (!vehicle) {
+    return res.status(400).json({ error: 'Vehicle not found' });
+  }
+
+  if (trip_id) {
+    const trip = require('../config/database').prepare('SELECT id FROM trips WHERE id = ?').get(trip_id);
+    if (!trip) {
+      return res.status(400).json({ error: 'Trip not found' });
+    }
+  }
+
   const log = FuelLog.create({ vehicle_id, trip_id, liters, cost_per_liter, date });
   res.status(201).json(log);
 }));

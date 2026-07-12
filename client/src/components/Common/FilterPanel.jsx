@@ -4,16 +4,25 @@ function FilterPanel({ filters, values, onChange }) {
       {filters.map(filter => (
         <div key={filter.key} className="filter-group">
           <label htmlFor={filter.key}>{filter.label}</label>
-          <select
-            id={filter.key}
-            value={values[filter.key] || ''}
-            onChange={(e) => onChange(filter.key, e.target.value)}
-          >
-            <option value="">All</option>
-            {filter.options.map(opt => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
+          {filter.type === 'date' ? (
+            <input
+              type="date"
+              id={filter.key}
+              value={values[filter.key] || ''}
+              onChange={(e) => onChange(filter.key, e.target.value)}
+            />
+          ) : (
+            <select
+              id={filter.key}
+              value={values[filter.key] || ''}
+              onChange={(e) => onChange(filter.key, e.target.value)}
+            >
+              <option value="">All</option>
+              {filter.options.map(opt => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          )}
         </div>
       ))}
     </div>
