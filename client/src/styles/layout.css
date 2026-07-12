@@ -1,7 +1,8 @@
 /* Layout */
 .layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 /* Sidebar */
@@ -12,6 +13,8 @@
   display: flex;
   flex-direction: column;
   transition: width 0.3s ease;
+  flex-shrink: 0;
+  overflow-y: auto;
 }
 
 .sidebar-brand {
@@ -120,10 +123,13 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* Header */
 .header {
+  height: 68px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -179,4 +185,5 @@
   flex: 1;
   padding: var(--spacing-lg);
   background-color: var(--bg-secondary);
+  overflow-y: auto;
 }

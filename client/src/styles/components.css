@@ -344,6 +344,48 @@
   gap: var(--spacing-sm);
 }
 
+/* Export Dropdown */
+.export-dropdown {
+  position: relative;
+}
+
+.export-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: var(--spacing-xs);
+  min-width: 230px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+  padding: var(--spacing-xs) 0;
+}
+
+.export-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.export-menu-item:hover {
+  background-color: var(--bg-secondary);
+}
+
+.export-menu-divider {
+  border-top: 1px solid var(--border-color);
+  margin: var(--spacing-xs) 0;
+}
+
 /* Document Section */
 .form-section {
   margin-top: var(--spacing-md);

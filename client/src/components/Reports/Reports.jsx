@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { Download, FileText } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { MoreVertical, Download, FileText } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, LineChart, Line } from 'recharts'
 import client from '../../api/client'
 
@@ -9,6 +9,18 @@ function Reports() {
   const [roiData, setRoiData] = useState([])
   const [utilizationData, setUtilizationData] = useState([])
   const [loading, setLoading] = useState(true)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef(null)
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   useEffect(() => {
     const fetchReports = async () => {
@@ -33,6 +45,7 @@ function Reports() {
   }, [])
 
   const handleExport = async (type) => {
+    setMenuOpen(false)
     try {
       const res = await client.get(`/reports/export/csv?type=${type}`, { responseType: 'blob' })
       const url = window.URL.createObjectURL(new Blob([res.data]))
@@ -48,6 +61,7 @@ function Reports() {
   }
 
   const handleExportPDF = async (type) => {
+    setMenuOpen(false)
     try {
       const res = await client.get(`/reports/export/pdf?type=${type}`, { responseType: 'blob' })
       const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
@@ -69,24 +83,35 @@ function Reports() {
       <div className="page-header">
         <h1>Reports</h1>
         <div className="page-header-actions">
-          <button className="btn btn-secondary" onClick={() => handleExport('fuel-efficiency')}>
-            <Download size={16} /> Export Fuel CSV
-          </button>
-          <button className="btn btn-secondary" onClick={() => handleExportPDF('fuel-efficiency')}>
-            <FileText size={16} /> Export Fuel PDF
-          </button>
-          <button className="btn btn-secondary" onClick={() => handleExport('operational-costs')}>
-            <Download size={16} /> Export Costs CSV
-          </button>
-          <button className="btn btn-secondary" onClick={() => handleExportPDF('operational-costs')}>
-            <FileText size={16} /> Export Costs PDF
-          </button>
-          <button className="btn btn-secondary" onClick={() => handleExport('vehicle-roi')}>
-            <Download size={16} /> Export ROI CSV
-          </button>
-          <button className="btn btn-secondary" onClick={() => handleExportPDF('vehicle-roi')}>
-            <FileText size={16} /> Export ROI PDF
-          </button>
+          <div className="export-dropdown" ref={menuRef}>
+            <button className="btn btn-secondary" onClick={() => setMenuOpen(!menuOpen)}>
+              <MoreVertical size={16} /> Export
+            </button>
+            {menuOpen && (
+              <div className="export-menu">
+                <button className="export-menu-item" onClick={() => handleExport('fuel-efficiency')}>
+                  <Download size={14} /> Fuel Efficiency (CSV)
+                </button>
+                <button className="export-menu-item" onClick={() => handleExportPDF('fuel-efficiency')}>
+                  <FileText size={14} /> Fuel Efficiency (PDF)
+                </button>
+                <div className="export-menu-divider" />
+                <button className="export-menu-item" onClick={() => handleExport('operational-costs')}>
+                  <Download size={14} /> Operational Costs (CSV)
+                </button>
+                <button className="export-menu-item" onClick={() => handleExportPDF('operational-costs')}>
+                  <FileText size={14} /> Operational Costs (PDF)
+                </button>
+                <div className="export-menu-divider" />
+                <button className="export-menu-item" onClick={() => handleExport('vehicle-roi')}>
+                  <Download size={14} /> Vehicle ROI (CSV)
+                </button>
+                <button className="export-menu-item" onClick={() => handleExportPDF('vehicle-roi')}>
+                  <FileText size={14} /> Vehicle ROI (PDF)
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
