@@ -89,7 +89,7 @@
 }
 
 .sidebar.collapsed .sidebar-nav {
-  padding: var(--spacing-sm) 0;
+  padding: 0;
 }
 
 .sidebar.collapsed .sidebar-link {

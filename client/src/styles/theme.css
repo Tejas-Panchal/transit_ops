@@ -295,3 +295,7 @@ body {
 .status-success { color: var(--color-success); }
 .status-error { color: var(--color-error); }
 .status-warning { color: var(--color-warning); }
+
+/* Text utility colors */
+.text-error { color: var(--color-error); }
+.text-warning { color: var(--color-warning); }
