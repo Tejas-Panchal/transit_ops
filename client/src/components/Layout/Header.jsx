@@ -1,12 +1,17 @@
 import { useAuth } from '../../contexts/AuthContext'
-import { LogOut, User } from 'lucide-react'
+import { useTheme } from '../../contexts/ThemeContext'
+import { LogOut, User, Sun, Moon } from 'lucide-react'
 
 function Header() {
   const { user, logout } = useAuth()
+  const { theme, toggleTheme } = useTheme()
 
   return (
     <header className="header">
       <div className="header-right">
+        <button onClick={toggleTheme} className="btn btn-ghost" title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+        </button>
         <div className="header-user">
           <div className="user-avatar">
             <User size={18} />

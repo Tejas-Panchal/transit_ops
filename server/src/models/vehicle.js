@@ -1,4 +1,6 @@
 const db = require('../config/database');
+const path = require('path');
+const fs = require('fs');
 
 const Vehicle = {
   getAll({ type, status, region, search } = {}) {
@@ -66,6 +68,42 @@ const Vehicle = {
       return db.prepare('SELECT id FROM vehicles WHERE registration_number = ? AND id != ?').get(registrationNumber, excludeId);
     }
     return db.prepare('SELECT id FROM vehicles WHERE registration_number = ?').get(registrationNumber);
+  },
+
+  getDocuments(vehicleId) {
+    return db.prepare('SELECT * FROM vehicle_documents WHERE vehicle_id = ? ORDER BY uploaded_at DESC').all(vehicleId);
+  },
+
+  addDocument(vehicleId, { filename, original_name, mimetype }) {
+    const stmt = db.prepare(`
+      INSERT INTO vehicle_documents (vehicle_id, filename, original_name, mimetype)
+      VALUES (?, ?, ?, ?)
+    `);
+    const result = stmt.run(vehicleId, filename, original_name, mimetype);
+    return db.prepare('SELECT * FROM vehicle_documents WHERE id = ?').get(result.lastInsertRowid);
+  },
+
+  deleteDocument(docId) {
+    const doc = db.prepare('SELECT * FROM vehicle_documents WHERE id = ?').get(docId);
+    if (doc) {
+      const filePath = path.join(__dirname, '../../uploads', doc.filename);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+      db.prepare('DELETE FROM vehicle_documents WHERE id = ?').run(docId);
+    }
+    return doc;
+  },
+
+  deleteAllDocuments(vehicleId) {
+    const docs = db.prepare('SELECT * FROM vehicle_documents WHERE vehicle_id = ?').all(vehicleId);
+    for (const doc of docs) {
+      const filePath = path.join(__dirname, '../../uploads', doc.filename);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    }
+    db.prepare('DELETE FROM vehicle_documents WHERE vehicle_id = ?').run(vehicleId);
   },
 };
 

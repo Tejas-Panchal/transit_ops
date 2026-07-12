@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Upload, FileText, Trash2 } from 'lucide-react'
 import client from '../../api/client'
 import Modal from '../Common/Modal'
 
@@ -29,6 +30,8 @@ function VehicleForm({ vehicle, onClose, onSave }) {
   })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [documents, setDocuments] = useState([])
+  const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
     if (vehicle) {
@@ -42,8 +45,19 @@ function VehicleForm({ vehicle, onClose, onSave }) {
         region: vehicle.region || '',
         status: vehicle.status || 'available',
       })
+      loadDocuments()
     }
   }, [vehicle])
+
+  const loadDocuments = async () => {
+    if (!vehicle) return
+    try {
+      const { data } = await client.get(`/vehicles/${vehicle.id}/documents`)
+      setDocuments(data)
+    } catch {
+      // ignore
+    }
+  }
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -65,6 +79,36 @@ function VehicleForm({ vehicle, onClose, onSave }) {
       setError(err.response?.data?.error || 'Failed to save vehicle')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0]
+    if (!file || !vehicle) return
+
+    setUploading(true)
+    try {
+      const form = new FormData()
+      form.append('document', file)
+      await client.post(`/vehicles/${vehicle.id}/documents`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      loadDocuments()
+    } catch (err) {
+      setError(err.response?.data?.error || 'Upload failed')
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
+  }
+
+  const handleDeleteDocument = async (docId) => {
+    if (!confirm('Delete this document?')) return
+    try {
+      await client.delete(`/vehicles/${vehicle.id}/documents/${docId}`)
+      loadDocuments()
+    } catch {
+      setError('Failed to delete document')
     }
   }
 
@@ -173,6 +217,43 @@ function VehicleForm({ vehicle, onClose, onSave }) {
                 <option key={s.value} value={s.value}>{s.label}</option>
               ))}
             </select>
+          </div>
+        )}
+
+        {vehicle && (
+          <div className="form-section">
+            <label>Documents</label>
+            <div className="document-upload">
+              <label className="btn btn-secondary btn-sm">
+                <Upload size={14} />
+                {uploading ? 'Uploading...' : 'Upload Document'}
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,.webp"
+                  onChange={handleFileUpload}
+                  disabled={uploading}
+                  style={{ display: 'none' }}
+                />
+              </label>
+            </div>
+            {documents.length > 0 && (
+              <div className="document-list">
+                {documents.map(doc => (
+                  <div key={doc.id} className="document-item">
+                    <FileText size={14} />
+                    <span className="document-name">{doc.original_name}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDocument(doc.id)}
+                      className="btn btn-ghost btn-sm"
+                      title="Delete"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

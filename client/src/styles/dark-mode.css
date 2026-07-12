@@ -1,0 +1,85 @@
+/* Dark Mode Theme Overrides */
+[data-theme="dark"] {
+  --bg-primary: var(--color-gray-900);
+  --bg-secondary: var(--color-black);
+  --bg-sidebar: var(--color-black);
+  --bg-card: var(--color-gray-800);
+  --text-primary: var(--color-white);
+  --text-secondary: var(--color-gray-400);
+  --border-color: var(--color-gray-700);
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .data-table th {
+  background-color: var(--color-gray-800);
+}
+
+[data-theme="dark"] .data-table tbody tr:hover {
+  background-color: var(--color-gray-700);
+}
+
+[data-theme="dark"] .search-input,
+[data-theme="dark"] .filter-group select,
+[data-theme="dark"] .form-group input,
+[data-theme="dark"] .form-group select,
+[data-theme="dark"] .form-group textarea {
+  background-color: var(--color-gray-800);
+  border-color: var(--color-gray-700);
+  color: var(--color-white);
+}
+
+[data-theme="dark"] .search-input:focus,
+[data-theme="dark"] .filter-group select:focus,
+[data-theme="dark"] .form-group input:focus,
+[data-theme="dark"] .form-group select:focus {
+  border-color: var(--color-white);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .modal-container {
+  background-color: var(--color-gray-800);
+}
+
+[data-theme="dark"] .auth-card {
+  background-color: var(--color-gray-800);
+}
+
+[data-theme="dark"] .status-info {
+  background-color: #1e3a5f;
+  color: #60a5fa;
+}
+
+[data-theme="dark"] .user-avatar {
+  background-color: var(--color-white);
+  color: var(--color-black);
+}
+
+[data-theme="dark"] .btn-secondary {
+  background-color: var(--color-gray-800);
+  color: var(--color-white);
+  border-color: var(--color-gray-700);
+}
+
+[data-theme="dark"] .btn-secondary:hover {
+  background-color: var(--color-gray-700);
+}
+
+[data-theme="dark"] .kpi-card,
+[data-theme="dark"] .chart-card {
+  background-color: var(--color-gray-800);
+}
+
+[data-theme="dark"] .pagination-info {
+  color: var(--color-gray-400);
+}
+
+[data-theme="dark"] .sidebar-toggle {
+  color: var(--color-gray-400);
+}
+
+[data-theme="dark"] .sidebar-toggle:hover {
+  color: var(--color-white);
+}

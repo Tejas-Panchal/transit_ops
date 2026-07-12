@@ -1,8 +1,10 @@
 const express = require('express');
+const path = require('path');
 const Vehicle = require('../models/vehicle');
 const auth = require('../middleware/auth');
 const allowRoles = require('../middleware/rbac');
 const catchAsync = require('../utils/catchAsync');
+const upload = require('../middleware/upload');
 
 const router = express.Router();
 
@@ -89,7 +91,61 @@ router.delete('/:id', auth, allowRoles('admin', 'fleet_manager'), catchAsync(asy
   }
 
   Vehicle.delete(req.params.id);
+  Vehicle.deleteAllDocuments(req.params.id);
   res.json({ message: 'Vehicle deleted' });
+}));
+
+// POST /api/vehicles/:id/documents - upload document
+router.post('/:id/documents', auth, allowRoles('admin', 'fleet_manager'), upload.single('document'), catchAsync(async (req, res) => {
+  const vehicle = Vehicle.getById(req.params.id);
+  if (!vehicle) {
+    return res.status(404).json({ error: 'Vehicle not found' });
+  }
+
+  if (!req.file) {
+    return res.status(400).json({ error: 'No file uploaded' });
+  }
+
+  const doc = Vehicle.addDocument(req.params.id, {
+    filename: req.file.filename,
+    original_name: req.file.originalname,
+    mimetype: req.file.mimetype,
+  });
+
+  res.status(201).json(doc);
+}));
+
+// GET /api/vehicles/:id/documents - list documents
+router.get('/:id/documents', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (req, res) => {
+  const vehicle = Vehicle.getById(req.params.id);
+  if (!vehicle) {
+    return res.status(404).json({ error: 'Vehicle not found' });
+  }
+  res.json(Vehicle.getDocuments(req.params.id));
+}));
+
+// GET /api/vehicles/:id/documents/:docId/download - download document
+router.get('/:id/documents/:docId/download', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (req, res) => {
+  const docs = Vehicle.getDocuments(req.params.id);
+  const doc = docs.find(d => d.id === parseInt(req.params.docId));
+  if (!doc) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+
+  const filePath = path.join(__dirname, '../../uploads', doc.filename);
+  res.download(filePath, doc.original_name);
+}));
+
+// DELETE /api/vehicles/:id/documents/:docId - delete document
+router.delete('/:id/documents/:docId', auth, allowRoles('admin', 'fleet_manager'), catchAsync(async (req, res) => {
+  const docs = Vehicle.getDocuments(req.params.id);
+  const doc = docs.find(d => d.id === parseInt(req.params.docId));
+  if (!doc) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+
+  Vehicle.deleteDocument(req.params.docId);
+  res.json({ message: 'Document deleted' });
 }));
 
 module.exports = router;
