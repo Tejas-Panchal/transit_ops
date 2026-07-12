@@ -11,6 +11,8 @@ const DEFAULTS = {
 
 function TripForm({ trip, onClose, onSave }) {
   const [formData, setFormData] = useState(DEFAULTS)
+  const [vehicles, setVehicles] = useState([])
+  const [drivers, setDrivers] = useState([])
   const { submit, loading, error } = useFormSubmit('/trips', { isUpdate: !!trip, itemId: trip?.id, onSuccess: onSave })
 
   useEffect(() => {

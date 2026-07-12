@@ -8,8 +8,8 @@ const reportQueries = require('../services/reportQueries');
 
 const router = express.Router();
 
-// GET /api/reports/dashboard — KPI aggregation (all authenticated roles)
-router.get('/dashboard', auth, allowRoles('admin', 'fleet_manager', 'driver', 'safety_officer', 'financial_analyst'), catchAsync(async (req, res) => {
+// GET /api/reports/dashboard — KPI aggregation (admin, fleet_manager, financial_analyst)
+router.get('/dashboard', auth, allowRoles('admin', 'fleet_manager', 'financial_analyst'), catchAsync(async (req, res) => {
   const totalVehicles = db.prepare('SELECT COUNT(*) as count FROM vehicles').get().count;
   const activeVehicles = db.prepare("SELECT COUNT(*) as count FROM vehicles WHERE status = 'on_trip'").get().count;
   const availableVehicles = db.prepare("SELECT COUNT(*) as count FROM vehicles WHERE status = 'available'").get().count;

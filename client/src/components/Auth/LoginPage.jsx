@@ -16,8 +16,9 @@ function LoginPage() {
     setLoading(true)
 
     try {
-      await login(email, password)
-      navigate('/dashboard')
+      const data = await login(email, password)
+      const redirects = { driver: '/trips', safety_officer: '/drivers' }
+      navigate(redirects[data.user.role] || '/dashboard')
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed')
     } finally {

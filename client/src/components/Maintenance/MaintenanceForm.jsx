@@ -8,6 +8,7 @@ const DEFAULTS = { vehicle_id: '', description: '', cost: '', date: '' }
 
 function MaintenanceForm({ log, onClose, onSave }) {
   const [formData, setFormData] = useState(DEFAULTS)
+  const [vehicles, setVehicles] = useState([])
   const { submit, loading, error } = useFormSubmit('/maintenance', { isUpdate: !!log, itemId: log?.id, onSuccess: onSave })
 
   useEffect(() => {

@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { LayoutDashboard, Truck, Users, Map, Wrench, Fuel, Receipt, BarChart3, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 
 const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'fleet_manager', 'driver', 'safety_officer', 'financial_analyst'] },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'fleet_manager', 'financial_analyst'] },
   { to: '/vehicles', label: 'Vehicles', icon: Truck, roles: ['admin', 'fleet_manager'] },
   { to: '/drivers', label: 'Drivers', icon: Users, roles: ['admin', 'fleet_manager', 'safety_officer'] },
   { to: '/trips', label: 'Trips', icon: Map, roles: ['admin', 'fleet_manager', 'driver'] },

@@ -30,7 +30,11 @@ function App() {
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard" element={
+            <ProtectedRoute allowedRoles={['admin', 'fleet_manager', 'financial_analyst']}>
+              <Dashboard />
+            </ProtectedRoute>
+          } />
 
           {/* Vehicles — admin, fleet_manager */}
           <Route path="/vehicles" element={
