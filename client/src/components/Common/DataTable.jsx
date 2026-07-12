@@ -57,7 +57,9 @@ function DataTable({ columns, data, onRowClick, actions, pagination, onPageChang
                 ))}
                 {actions && (
                   <td className="actions-cell" onClick={(e) => e.stopPropagation()}>
-                    {actions(row)}
+                    <div className="actions-wrapper">
+                      {actions(row)}
+                    </div>
                   </td>
                 )}
               </tr>
