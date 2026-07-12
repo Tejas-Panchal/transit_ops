@@ -24,7 +24,7 @@
   gap: var(--spacing-sm);
   padding: var(--spacing-lg);
   height: 68px;
-  border-bottom: 1px solid var(--color-gray-800);
+  border-bottom: 2px solid var(--color-gray-800);
 }
 
 .sidebar-logo {
@@ -135,7 +135,7 @@
   justify-content: flex-end;
   padding: var(--spacing-md) var(--spacing-lg);
   background-color: var(--bg-primary);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 2px solid var(--border-color);
 }
 
 .header-right {
